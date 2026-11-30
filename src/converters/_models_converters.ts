@@ -1546,116 +1546,6 @@ export function functionCallingConfigToMldev(
   return toObject;
 }
 
-export function functionResponsePartToVertex(
-  fromObject: types.FunctionResponsePart,
-  _rootObject?: unknown,
-): Record<string, unknown> {
-  const toObject: Record<string, unknown> = {};
-
-  const fromFileData = common.getValueByPath(fromObject, ['fileData']);
-  if (fromFileData != null) {
-    common.setValueByPath(toObject, ['fileData'], fromFileData);
-  }
-
-  const fromInlineData = common.getValueByPath(fromObject, ['inlineData']);
-  if (fromInlineData != null) {
-    common.setValueByPath(toObject, ['inlineData'], fromInlineData);
-  }
-
-  if (common.getValueByPath(fromObject, ['mediaProcessing']) !== undefined) {
-    throw new Error(
-      'mediaProcessing parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.',
-    );
-  }
-
-  const fromMediaResolution = common.getValueByPath(fromObject, [
-    'mediaResolution',
-  ]);
-  if (fromMediaResolution != null) {
-    common.setValueByPath(toObject, ['mediaResolution'], fromMediaResolution);
-  }
-
-  const fromVideoMetadata = common.getValueByPath(fromObject, [
-    'videoMetadata',
-  ]);
-  if (fromVideoMetadata != null) {
-    common.setValueByPath(toObject, ['videoMetadata'], fromVideoMetadata);
-  }
-
-  const fromDocumentMetadata = common.getValueByPath(fromObject, [
-    'documentMetadata',
-  ]);
-  if (fromDocumentMetadata != null) {
-    common.setValueByPath(toObject, ['documentMetadata'], fromDocumentMetadata);
-  }
-
-  const fromSpreadsheetMetadata = common.getValueByPath(fromObject, [
-    'spreadsheetMetadata',
-  ]);
-  if (fromSpreadsheetMetadata != null) {
-    common.setValueByPath(
-      toObject,
-      ['spreadsheetMetadata'],
-      fromSpreadsheetMetadata,
-    );
-  }
-
-  const fromAudioMetadata = common.getValueByPath(fromObject, [
-    'audioMetadata',
-  ]);
-  if (fromAudioMetadata != null) {
-    common.setValueByPath(toObject, ['audioMetadata'], fromAudioMetadata);
-  }
-
-  return toObject;
-}
-
-export function functionResponseToVertex(
-  fromObject: types.FunctionResponse,
-  rootObject?: unknown,
-): Record<string, unknown> {
-  const toObject: Record<string, unknown> = {};
-
-  const fromId = common.getValueByPath(fromObject, ['id']);
-  if (fromId != null) {
-    common.setValueByPath(toObject, ['id'], fromId);
-  }
-
-  const fromName = common.getValueByPath(fromObject, ['name']);
-  if (fromName != null) {
-    common.setValueByPath(toObject, ['name'], fromName);
-  }
-
-  const fromParts = common.getValueByPath(fromObject, ['parts']);
-  if (fromParts != null) {
-    let transformedList = fromParts;
-    if (Array.isArray(transformedList)) {
-      transformedList = transformedList.map((item) => {
-        return functionResponsePartToVertex(item, rootObject);
-      });
-    }
-    common.setValueByPath(toObject, ['parts'], transformedList);
-  }
-
-  const fromResponse = common.getValueByPath(fromObject, ['response']);
-  if (fromResponse != null) {
-    common.setValueByPath(toObject, ['response'], fromResponse);
-  }
-
-  const fromScheduling = common.getValueByPath(fromObject, ['scheduling']);
-  if (fromScheduling != null) {
-    common.setValueByPath(toObject, ['scheduling'], fromScheduling);
-  }
-
-  if (common.getValueByPath(fromObject, ['willContinue']) !== undefined) {
-    throw new Error(
-      'willContinue parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.',
-    );
-  }
-
-  return toObject;
-}
-
 export function generateContentConfigToMldev(
   apiClient: ApiClient,
   fromObject: types.GenerateContentConfig,
@@ -2103,11 +1993,7 @@ export function generateContentConfigToVertex(
 
   const fromToolConfig = common.getValueByPath(fromObject, ['toolConfig']);
   if (parentObject !== undefined && fromToolConfig != null) {
-    common.setValueByPath(
-      parentObject,
-      ['toolConfig'],
-      toolConfigToVertex(fromToolConfig, rootObject),
-    );
+    common.setValueByPath(parentObject, ['toolConfig'], fromToolConfig);
   }
 
   const fromLabels = common.getValueByPath(fromObject, ['labels']);
@@ -4169,15 +4055,21 @@ export function partToVertex(
     common.setValueByPath(toObject, ['mediaResolution'], fromMediaResolution);
   }
 
-  if (common.getValueByPath(fromObject, ['toolCall']) !== undefined) {
-    throw new Error(
-      'toolCall parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.',
+  const fromToolCall = common.getValueByPath(fromObject, ['toolCall']);
+  if (fromToolCall != null) {
+    common.setValueByPath(
+      toObject,
+      ['toolCall'],
+      toolCallToVertex(fromToolCall, rootObject),
     );
   }
 
-  if (common.getValueByPath(fromObject, ['toolResponse']) !== undefined) {
-    throw new Error(
-      'toolResponse parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.',
+  const fromToolResponse = common.getValueByPath(fromObject, ['toolResponse']);
+  if (fromToolResponse != null) {
+    common.setValueByPath(
+      toObject,
+      ['toolResponse'],
+      toolResponseToVertex(fromToolResponse, rootObject),
     );
   }
 
@@ -4224,11 +4116,7 @@ export function partToVertex(
     'functionResponse',
   ]);
   if (fromFunctionResponse != null) {
-    common.setValueByPath(
-      toObject,
-      ['functionResponse'],
-      functionResponseToVertex(fromFunctionResponse, rootObject),
-    );
+    common.setValueByPath(toObject, ['functionResponse'], fromFunctionResponse);
   }
 
   const fromInlineData = common.getValueByPath(fromObject, ['inlineData']);
@@ -4920,6 +4808,36 @@ export function speechConfigToVertex(
   return toObject;
 }
 
+export function toolCallToVertex(
+  fromObject: types.ToolCall,
+  _rootObject?: unknown,
+): Record<string, unknown> {
+  const toObject: Record<string, unknown> = {};
+
+  const fromId = common.getValueByPath(fromObject, ['id']);
+  if (fromId != null) {
+    common.setValueByPath(toObject, ['id'], fromId);
+  }
+
+  const fromToolType = common.getValueByPath(fromObject, ['toolType']);
+  if (fromToolType != null) {
+    common.setValueByPath(toObject, ['toolType'], fromToolType);
+  }
+
+  const fromArgs = common.getValueByPath(fromObject, ['args']);
+  if (fromArgs != null) {
+    common.setValueByPath(toObject, ['args'], fromArgs);
+  }
+
+  if (common.getValueByPath(fromObject, ['toolName']) !== undefined) {
+    throw new Error(
+      'toolName parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.',
+    );
+  }
+
+  return toObject;
+}
+
 export function toolConfigToMldev(
   fromObject: types.ToolConfig,
   rootObject?: unknown,
@@ -4959,37 +4877,25 @@ export function toolConfigToMldev(
   return toObject;
 }
 
-export function toolConfigToVertex(
-  fromObject: types.ToolConfig,
+export function toolResponseToVertex(
+  fromObject: types.ToolResponse,
   _rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
 
-  const fromFunctionCallingConfig = common.getValueByPath(fromObject, [
-    'functionCallingConfig',
-  ]);
-  if (fromFunctionCallingConfig != null) {
-    common.setValueByPath(
-      toObject,
-      ['functionCallingConfig'],
-      fromFunctionCallingConfig,
-    );
+  const fromId = common.getValueByPath(fromObject, ['id']);
+  if (fromId != null) {
+    common.setValueByPath(toObject, ['id'], fromId);
   }
 
-  const fromRetrievalConfig = common.getValueByPath(fromObject, [
-    'retrievalConfig',
-  ]);
-  if (fromRetrievalConfig != null) {
-    common.setValueByPath(toObject, ['retrievalConfig'], fromRetrievalConfig);
+  const fromToolType = common.getValueByPath(fromObject, ['toolType']);
+  if (fromToolType != null) {
+    common.setValueByPath(toObject, ['toolType'], fromToolType);
   }
 
-  if (
-    common.getValueByPath(fromObject, ['includeServerSideToolInvocations']) !==
-    undefined
-  ) {
-    throw new Error(
-      'includeServerSideToolInvocations parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.',
-    );
+  const fromResponse = common.getValueByPath(fromObject, ['response']);
+  if (fromResponse != null) {
+    common.setValueByPath(toObject, ['response'], fromResponse);
   }
 
   return toObject;

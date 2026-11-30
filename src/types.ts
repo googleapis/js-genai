@@ -14,6 +14,42 @@ import {
   uploadToFileSearchStoreOperationFromMldev,
 } from './converters/_operations_converters.js';
 
+/** DocumentMetadataContentLayer */
+export enum DocumentMetadataContentLayer {
+  /**
+   * Default value.
+   */
+  CONTENT_LAYER_UNSPECIFIED = 'CONTENT_LAYER_UNSPECIFIED',
+  /**
+   * Rendered page images.
+   */
+  PAGE_IMAGE = 'PAGE_IMAGE',
+  /**
+   * Extracted page text.
+   */
+  PAGE_TEXT = 'PAGE_TEXT',
+}
+
+/** SpreadsheetMetadataContentLayer */
+export enum SpreadsheetMetadataContentLayer {
+  /**
+   * Default value.
+   */
+  CONTENT_LAYER_UNSPECIFIED = 'CONTENT_LAYER_UNSPECIFIED',
+  /**
+   * Cell values, merges, and formats.
+   */
+  DATA = 'DATA',
+  /**
+   * Formula expressions and their computed results.
+   */
+  FORMULAS = 'FORMULAS',
+  /**
+   * A rendered image of the sheet.
+   */
+  VISUAL = 'VISUAL',
+}
+
 /** How the model processes this part's media for understanding. Only meaningful for video parts (`inline_data` or `file_data` with video mime). Non-video parts ignore this field. */
 export enum MediaProcessing {
   /**
@@ -28,6 +64,38 @@ export enum MediaProcessing {
    * Model-driven dynamic navigation. Recommended for most use cases.
    */
   AGENTIC = 'AGENTIC',
+}
+
+/** The type of tool that was called. */
+export enum ToolType {
+  /**
+   * Unspecified tool type.
+   */
+  TOOL_TYPE_UNSPECIFIED = 'TOOL_TYPE_UNSPECIFIED',
+  /**
+   * Google search tool, maps to Tool.google_search.search_types.web_search.
+   */
+  GOOGLE_SEARCH_WEB = 'GOOGLE_SEARCH_WEB',
+  /**
+   * Image search tool, maps to Tool.google_search.search_types.image_search.
+   */
+  GOOGLE_SEARCH_IMAGE = 'GOOGLE_SEARCH_IMAGE',
+  /**
+   * URL context tool, maps to Tool.url_context.
+   */
+  URL_CONTEXT = 'URL_CONTEXT',
+  /**
+   * Google maps tool, maps to Tool.google_maps.
+   */
+  GOOGLE_MAPS = 'GOOGLE_MAPS',
+  /**
+   * File search tool, maps to Tool.file_search. This enum value is not supported in Vertex AI.
+   */
+  FILE_SEARCH = 'FILE_SEARCH',
+  /**
+   * Media Processing tool types (e.g. video, audio, etc.).
+   */
+  MEDIA_PROCESSING = 'MEDIA_PROCESSING',
 }
 
 /** Outcome of the code execution. */
@@ -80,6 +148,26 @@ export enum FunctionResponseScheduling {
    * Add the result to the conversation context, interrupt ongoing generation and prompt to generate output.
    */
   INTERRUPT = 'INTERRUPT',
+}
+
+/** VideoMetadataContentLayer */
+export enum VideoMetadataContentLayer {
+  /**
+   * Default value.
+   */
+  CONTENT_LAYER_UNSPECIFIED = 'CONTENT_LAYER_UNSPECIFIED',
+  /**
+   * Extract video frames.
+   */
+  FRAMES = 'FRAMES',
+  /**
+   * Extract audio track.
+   */
+  AUDIO = 'AUDIO',
+  /**
+   * Extract audio transcript.
+   */
+  TRANSCRIPT = 'TRANSCRIPT',
 }
 
 /** Data type of the schema field. */
@@ -302,6 +390,26 @@ export enum DynamicRetrievalConfigMode {
    * Run retrieval only when system decides it is necessary.
    */
   MODE_DYNAMIC = 'MODE_DYNAMIC',
+}
+
+/** Controls text normalization before speech synthesis. */
+export enum TextNormalization {
+  /**
+   * Unspecified text normalization mode. Defaults to `AUTO`.
+   */
+  TEXT_NORMALIZATION_UNSPECIFIED = 'TEXT_NORMALIZATION_UNSPECIFIED',
+  /**
+   * Automatically determines whether to apply text normalization based on the model and speech mode.
+   */
+  AUTO = 'AUTO',
+  /**
+   * Enables text normalization for numbers, currencies, dates, and units.
+   */
+  ENABLED = 'ENABLED',
+  /**
+   * Disables text normalization for pre-normalized or phonetic inputs.
+   */
+  DISABLED = 'DISABLED',
 }
 
 /** The number of thoughts tokens that the model should generate. */
@@ -1316,74 +1424,6 @@ export enum PartMediaResolutionLevel {
   MEDIA_RESOLUTION_ULTRA_HIGH = 'MEDIA_RESOLUTION_ULTRA_HIGH',
 }
 
-/** The type of tool in the function call. */
-export enum ToolType {
-  /**
-   * Unspecified tool type.
-   */
-  TOOL_TYPE_UNSPECIFIED = 'TOOL_TYPE_UNSPECIFIED',
-  /**
-   * Google search tool, maps to Tool.google_search.search_types.web_search.
-   */
-  GOOGLE_SEARCH_WEB = 'GOOGLE_SEARCH_WEB',
-  /**
-   * Image search tool, maps to Tool.google_search.search_types.image_search.
-   */
-  GOOGLE_SEARCH_IMAGE = 'GOOGLE_SEARCH_IMAGE',
-  /**
-   * URL context tool, maps to Tool.url_context.
-   */
-  URL_CONTEXT = 'URL_CONTEXT',
-  /**
-   * Google maps tool, maps to Tool.google_maps.
-   */
-  GOOGLE_MAPS = 'GOOGLE_MAPS',
-  /**
-   * File search tool, maps to Tool.file_search.
-   */
-  FILE_SEARCH = 'FILE_SEARCH',
-  /**
-   * Media processing tool.
-   */
-  MEDIA_PROCESSING = 'MEDIA_PROCESSING',
-}
-
-/** Content layers to extract from a document. */
-export enum DocumentMetadataContentLayer {
-  /**
-   * Default value.
-   */
-  CONTENT_LAYER_UNSPECIFIED = 'CONTENT_LAYER_UNSPECIFIED',
-  /**
-   * Rendered page images.
-   */
-  PAGE_IMAGE = 'PAGE_IMAGE',
-  /**
-   * Extracted page text.
-   */
-  PAGE_TEXT = 'PAGE_TEXT',
-}
-
-/** Content layers to extract from a spreadsheet. */
-export enum SpreadsheetMetadataContentLayer {
-  /**
-   * Default value.
-   */
-  CONTENT_LAYER_UNSPECIFIED = 'CONTENT_LAYER_UNSPECIFIED',
-  /**
-   * Cell values, merges, and formats.
-   */
-  DATA = 'DATA',
-  /**
-   * Formula expressions and their computed results.
-   */
-  FORMULAS = 'FORMULAS',
-  /**
-   * A rendered image of the sheet.
-   */
-  VISUAL = 'VISUAL',
-}
-
 /** Resource scope. */
 export enum ResourceScope {
   /**
@@ -1402,26 +1442,6 @@ export enum FeatureSelectionPreference {
   PRIORITIZE_QUALITY = 'PRIORITIZE_QUALITY',
   BALANCED = 'BALANCED',
   PRIORITIZE_COST = 'PRIORITIZE_COST',
-}
-
-/** Text normalization mode for speech synthesis. */
-export enum TextNormalization {
-  /**
-   * Unspecified text normalization mode. Defaults to `AUTO`.
-   */
-  TEXT_NORMALIZATION_UNSPECIFIED = 'TEXT_NORMALIZATION_UNSPECIFIED',
-  /**
-   * Automatically determines whether to apply text normalization based on the model and speech mode.
-   */
-  AUTO = 'AUTO',
-  /**
-   * Enables text normalization for numbers, currencies, dates, and units.
-   */
-  ENABLED = 'ENABLED',
-  /**
-   * Disables text normalization for pre-normalized or phonetic inputs.
-   */
-  DISABLED = 'DISABLED',
 }
 
 /** Enum representing the Gemini Enterprise Agent Platform embedding API to use. */
@@ -1977,26 +1997,6 @@ export enum LiveMusicPlaybackControl {
   RESET_CONTEXT = 'RESET_CONTEXT',
 }
 
-/** Content layers to extract from a video. */
-export enum VideoMetadataContentLayer {
-  /**
-   * Default value.
-   */
-  CONTENT_LAYER_UNSPECIFIED = 'CONTENT_LAYER_UNSPECIFIED',
-  /**
-   * Extract video frames.
-   */
-  FRAMES = 'FRAMES',
-  /**
-   * Extract audio track.
-   */
-  AUDIO = 'AUDIO',
-  /**
-   * Extract audio transcript.
-   */
-  TRANSCRIPT = 'TRANSCRIPT',
-}
-
 /** Media resolution for the input media. */
 export declare interface PartMediaResolution {
   /** The tokenization quality used for given media.
@@ -2005,36 +2005,6 @@ export declare interface PartMediaResolution {
   /** Specifies the required sequence length for media tokenization.
    */
   numTokens?: number;
-}
-
-/** A predicted server-side `ToolCall` returned from the model.
-
-This message contains information about a tool that the model wants to invoke.
-The client is NOT expected to execute this `ToolCall`. Instead, the
-client should pass this `ToolCall` back to the API in a subsequent turn
-within a `Content` message, along with the corresponding `ToolResponse`. */
-export declare interface ToolCall {
-  /** Unique identifier of the tool call. The server returns the tool response with the matching `id`. */
-  id?: string;
-  /** The type of tool that was called. */
-  toolType?: ToolType;
-  /** The tool call arguments. Example: {"arg1": "value1", "arg2": "value2"}. */
-  args?: Record<string, unknown>;
-}
-
-/** The output from a server-side `ToolCall` execution.
-
-This message contains the results of a tool invocation that was initiated by a
-`ToolCall` from the model. The client should pass this `ToolResponse` back to
-the API in a subsequent turn within a `Content` message, along with the
-corresponding `ToolCall`. */
-export class ToolResponse {
-  /** The identifier of the tool call this response is for. */
-  id?: string;
-  /** The type of tool that was called, matching the tool_type in the corresponding ToolCall. */
-  toolType?: ToolType;
-  /** The tool response. */
-  response?: Record<string, unknown>;
 }
 
 /** Extra metadata associated with the part for speech synthesis. */
@@ -2053,9 +2023,9 @@ Set this in `Part.document_metadata` or
 `FunctionResponsePart.document_metadata` when `inline_data` or `file_data`
 contains a document to configure static document preprocessing. */
 export declare interface DocumentMetadata {
-  /** 1-indexed inclusive start page. */
+  /** Optional. 1-indexed inclusive start page. */
   startPage?: number;
-  /** 1-indexed inclusive end page. */
+  /** Optional. 1-indexed inclusive end page. */
   endPage?: number;
   /** Content layers to return. If empty, defaults to [PAGE_IMAGE] when
       DocumentMetadata is set. When DocumentMetadata is not set, default
@@ -2069,11 +2039,9 @@ Set this in `Part.spreadsheet_metadata` or
 `FunctionResponsePart.spreadsheet_metadata` when `inline_data` or `file_data`
 contains a spreadsheet to configure static spreadsheet preprocessing. */
 export declare interface SpreadsheetMetadata {
-  /** The range of cells to extract, in A1 notation (e.g. "A1:D10").
-      If not set, the full occupied area of the sheet is used. */
+  /** Optional. The range of cells to extract, in A1 notation (e.g. "A1:D10"). If not set, the full occupied area of the sheet is used. */
   visibleCells?: string;
-  /** The 1-indexed index of the sheet to extract, in workbook order. If
-      not set, the first sheet is used. */
+  /** Optional. The 1-indexed index of the sheet to extract, in workbook order. If not set, all sheets are extracted. */
   sheetIndex?: number;
   /** Content layers to return. If empty, defaults to [DATA, FORMULAS]
       when SpreadsheetMetadata is set. */
@@ -2086,12 +2054,32 @@ Set this in `Part.audio_metadata` or `FunctionResponsePart.audio_metadata`
 when `inline_data` or `file_data` contains audio to configure static audio
 preprocessing. */
 export declare interface AudioMetadata {
-  /** The start offset of the audio, relative to the start of the audio
-      stream. */
+  /** Optional. The start offset of the audio, relative to the start of the audio stream. */
   startOffset?: string;
-  /** The end offset of the audio, relative to the start of the audio
-      stream. */
+  /** Optional. The end offset of the audio, relative to the start of the audio stream. */
   endOffset?: string;
+}
+
+/** A predicted server-side `ToolCall` returned from the model. This message contains information about a tool that the model wants to invoke. The client is NOT expected to execute this `ToolCall`. Instead, the client should pass this `ToolCall` back to the API in a subsequent turn within a `Content` message, along with the corresponding `ToolResponse`. */
+export declare interface ToolCall {
+  /** Optional. Unique identifier of the tool call. The server returns the tool response with the matching `id`. */
+  id?: string;
+  /** Optional. The type of tool that was called. */
+  toolType?: ToolType;
+  /** Optional. The tool call arguments. Example: {"arg1" : "value1", "arg2" : "value2" , ...} */
+  args?: Record<string, unknown>;
+  /** Optional. The name of the tool that was called. This field is not supported in Vertex AI. */
+  toolName?: string;
+}
+
+/** The output from a server-side `ToolCall` execution. This message contains the results of a tool invocation that was initiated by a `ToolCall` from the model. The client should pass this `ToolResponse` back to the API in a subsequent turn within a `Content` message, along with the corresponding `ToolCall`. */
+export class ToolResponse {
+  /** Optional. The identifier of the tool call this response is for. */
+  id?: string;
+  /** Optional. The type of tool that was called, matching the `tool_type` in the corresponding `ToolCall`. */
+  toolType?: ToolType;
+  /** Optional. The tool response. */
+  response?: Record<string, unknown>;
 }
 
 /** Information about a single recognized word. */
@@ -2191,7 +2179,7 @@ export declare interface FunctionCall {
 
 /** URI based data for function response. */
 export class FunctionResponseFileData {
-  /** Optional. Display name of the file data. Used to provide a label or filename to distinguish file datas. This field is only returned in PromptMessage for prompt management. It is currently used in the Gemini GenerateContent calls only when server side tools (code_execution, google_search, and url_context) are enabled. */
+  /** Optional. Display name of the file. Used to provide a label or filename to distinguish file data, and to reference the file from `FunctionResponse.response` (for example, via `{"$ref": ""}`). */
   displayName?: string;
   /** Required. URI. */
   fileUri?: string;
@@ -2204,7 +2192,7 @@ export class FunctionResponseBlob {
   /** Required. Raw bytes.
    * @remarks Encoded as base64 string. */
   data?: string;
-  /** Optional. Display name of the blob. Used to provide a label or filename to distinguish blobs. This field is only returned in PromptMessage for prompt management. It is currently used in the Gemini GenerateContent calls only when server side tools (code_execution, google_search, and url_context) are enabled. */
+  /** Optional. Display name of the blob. Used to provide a label or filename to distinguish blobs, and to reference the blob from `FunctionResponse.response` (for example, via `{"$ref": ""}`). */
   displayName?: string;
   /** Required. The IANA standard MIME type of the source data. */
   mimeType?: string;
@@ -2234,7 +2222,7 @@ export class FunctionResponsePart {
   fileData?: FunctionResponseFileData;
   /** Inline media bytes. */
   inlineData?: FunctionResponseBlob;
-  /** Optional. How the model processes this part's media for understanding. Only meaningful for video parts (`inline_data` or `file_data` with video mime). Non-video parts ignore this field. This field is not supported in Vertex AI. */
+  /** Optional. Processes this part's media for understanding. Only meaningful for video parts (`inline_data` or `file_data` with video mime). Non-video parts ignore this field. */
   mediaProcessing?: MediaProcessing;
   /** Media resolution for the input media. */
   mediaResolution?: PartMediaResolution;
@@ -2316,9 +2304,9 @@ export declare interface Part {
   /** Media resolution for the input media.
    */
   mediaResolution?: PartMediaResolution;
-  /** Server-side tool call. This field is populated when the model predicts a tool invocation that should be executed on the server. The client is expected to echo this message back to the API. */
+  /** Optional. Server-side tool call. This field is populated when the model predicts a tool invocation that should be executed on the server. The client is expected to echo this message back to the API. */
   toolCall?: ToolCall;
-  /** The output from a server-side ToolCall execution. This field is populated by the client with the results of executing the corresponding ToolCall. */
+  /** Optional. The output from a server-side `ToolCall` execution. This field is populated by the client with the results of executing the corresponding `ToolCall`. */
   toolResponse?: ToolResponse;
   /** Output only. The transcription of the audio part. */
   audioTranscription?: Transcription;
@@ -2691,14 +2679,14 @@ export declare interface AuthConfig {
 /** Grounding with Google Maps Places data (e.g. QueryPlaces). This is the default Google Maps grounding type when no other type is specified. This data type is not supported in Gemini API. */
 export declare interface GoogleMapsPlaces {}
 
-/** Grounding with Google Maps Routing APIs (ComputeRoutes and SearchAlongRoute). This data type is not supported in Gemini API. */
+/** Grounding with Google Maps Routing APIs (ComputeRoutes and SearchAlongRoute). Also enabled by default for Gemini 4 and later models when no grounding type is specified. This data type is not supported in Gemini API. */
 export declare interface GoogleMapsRouting {}
 
 /** Defines the types of Google Maps grounding that can be enabled and their configurations. This data type is not supported in Gemini API. */
 export declare interface GoogleMapsGroundingTypes {
   /** Optional. Enables grounding with Google Maps Places. This is the default grounding type when no `GroundingTypes` are specified. */
   places?: GoogleMapsPlaces;
-  /** Optional. Enables grounding with Google Maps Routing APIs (ComputeRoutes and SearchAlongRoute). */
+  /** Optional. Enables grounding with Google Maps Routing APIs (ComputeRoutes and SearchAlongRoute). Also enabled by default for Gemini 4 and later models when no `GroundingTypes` are specified. */
   routing?: GoogleMapsRouting;
 }
 
@@ -2708,7 +2696,7 @@ export declare interface GoogleMaps {
   authConfig?: AuthConfig;
   /** Deprecated. The Google Maps contextual widget behavior in Grounding with Google Maps is being deprecated; this field is planned for removal and no longer has any effect once removed. Optional. Whether to return a widget context token in the GroundingMetadata of the response. */
   enableWidget?: boolean;
-  /** Optional. Specifies the types of Google Maps grounding to enable. Defaults to `places` when unset. This field is not supported in Gemini API. */
+  /** Optional. Specifies the types of Google Maps grounding to enable. Defaults to `places` when unset, and to `places` and `routing` for Gemini 4 and later models. When set, only the listed types are enabled; for example, setting only `places` disables routing. This field is not supported in Gemini API. */
   groundingTypes?: GoogleMapsGroundingTypes;
 }
 
@@ -3095,7 +3083,7 @@ export declare interface SpeakerVoiceConfig {
 
 /** Configuration for a multi-speaker text-to-speech request. */
 export declare interface MultiSpeakerVoiceConfig {
-  /** Required. A list of configurations for the voices of the speakers. Exactly two speaker voice configurations must be provided. */
+  /** Required. A list of configurations for the voices of the speakers. Between two and ten speaker voice configurations must be provided. */
   speakerVoiceConfigs?: SpeakerVoiceConfig[];
 }
 
@@ -3254,7 +3242,7 @@ export declare interface ToolConfig {
   functionCallingConfig?: FunctionCallingConfig;
   /** Optional. Retrieval config. */
   retrievalConfig?: RetrievalConfig;
-  /** Optional. If true, the API response will include the server-side tool calls and responses within the `Content` message. This allows clients to observe the server's tool interactions. This field is not supported in Vertex AI. */
+  /** Optional. If true, the API response will include the server-side tool calls and responses within the `Content` message. This allows clients to observe the server's tool interactions. */
   includeServerSideToolInvocations?: boolean;
 }
 
@@ -6203,6 +6191,26 @@ export declare interface VeoTuningSpec {
   validationDatasetUri?: string;
 }
 
+/** Hyperparameters for Omni LoRA tuning. This data type is not supported in Gemini API. */
+export declare interface OmniHyperParameters {
+  /** Optional. Adapter size for Omni LoRA tuning. */
+  adapterSize?: AdapterSize;
+  /** Optional. Number of complete passes the model makes over the entire training dataset during training. */
+  epochCount?: string;
+  /** Optional. Multiplier for adjusting the default learning rate. */
+  learningRateMultiplier?: number;
+  /** Optional. The tuning task for Omni LoRA tuning. */
+  tuningTask?: TuningTask;
+}
+
+/** Tuning Spec for Omni LoRA Model Tuning. This data type is not supported in Gemini API. */
+export declare interface OmniLoraTuningSpec {
+  /** Optional. Hyperparameters for Omni LoRA tuning. */
+  hyperParameters?: OmniHyperParameters;
+  /** Required. Cloud Storage path to the file containing training dataset for Omni LoRA tuning. The dataset must be formatted as a JSONL file. */
+  trainingDatasetUri?: string;
+}
+
 /** A tuning job. */
 export declare interface TuningJob {
   /** Used to retain the full HTTP response. */
@@ -6272,6 +6280,8 @@ export declare interface TuningJob {
   veoTuningSpec?: VeoTuningSpec;
   /** Output only. The Cloud Storage metrics URI associated with this TuningJob. */
   gcsMetricsUri?: string;
+  /** Optional. Tuning Spec for Omni LoRA Tuning. */
+  omniLoraTuningSpec?: OmniLoraTuningSpec;
 }
 
 /** Configuration for the list tuning jobs method. */
