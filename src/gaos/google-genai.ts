@@ -726,9 +726,9 @@ export class GeminiNextGenInteractions {
    * in future versions.
    *
    * `receive()` yields server events continuously over the `"events"` data
-   * channel until a terminal server event (`interaction.completed`,
-   * `interaction.canceled`, or `reconnection_required`) arrives or the
-   * connection detaches.
+   * channel until a terminal server event (`interaction.completed` or
+   * `interaction.canceled`) arrives, the server closes the data channel after
+   * `interaction.requires_reconnection`, or the connection detaches.
    *
    * Terminal server events, errors, and `await connection.cancel()`
    * automatically flush and close the local WebRTC transport. Call
@@ -750,8 +750,9 @@ export class GeminiNextGenInteractions {
    * in future versions.
    *
    * `receive()` yields server events continuously until a terminal server event
-   * (`interaction.completed`, `interaction.canceled`, or
-   * `reconnection_required`) arrives or the connection detaches.
+   * (`interaction.completed` or `interaction.canceled`) arrives, the server
+   * closes the WebSocket cleanly (code `1000`) after
+   * `interaction.requires_reconnection`, or the connection detaches.
    *
    * Terminal server events, errors, and `await connection.cancel()`
    * automatically close the local WebSocket. Call `connection.detach()` to

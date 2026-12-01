@@ -774,6 +774,172 @@ describe('Live Interactions WebSocket transport', () => {
     expect(factory.socket!.sent.length).toBe(1);
   });
 
+  it('ends cleanly when the server closes with code 1000 after interaction.requires_reconnection', async () => {
+    const factory = new FakeWebSocketFactory();
+    const connection = await connectWebSocketInteraction(
+      parentClient(),
+      factory,
+      'interaction-1',
+    );
+    factory.socket!.serverEvent({
+      events: [
+        {event_type: 'step.start', index: 0, step: {type: 'model_output'}},
+        {event_type: 'interaction.requires_reconnection'},
+      ],
+    });
+    factory.socket!.serverClose(1000);
+
+    const received: string[] = [];
+    for await (const event of connection.receive()) {
+      received.push(event.event_type);
+    }
+
+    expect(received).toEqual([
+      'step.start',
+      'interaction.requires_reconnection',
+    ]);
+    expect(factory.socket!.closed).toBeTrue();
+    await expectAsync(connection.send('after reconnect')).toBeRejectedWithError(
+      Error,
+      'This live interaction is already terminal.',
+    );
+    await connection.complete();
+    await connection.cancel();
+    connection.detach();
+    expect(factory.socket!.sent.length).toBe(1);
+  });
+
+  it('keeps the socket open during a grace period after interaction.requires_reconnection', async () => {
+    const factory = new FakeWebSocketFactory();
+    const connection = await connectWebSocketInteraction(
+      parentClient(),
+      factory,
+      'interaction-1',
+    );
+    factory.socket!.serverEvent({
+      event_type: 'interaction.requires_reconnection',
+      time_left: '30s',
+    });
+
+    const stream = connection.receive();
+    const first = await stream.next();
+    expect(first.done).toBeFalse();
+    expect(first.value?.event_type).toBe('interaction.requires_reconnection');
+    expect(factory.socket!.closed).toBeFalse();
+
+    await connection.send('during grace period');
+    expect(factory.socket!.sent.map((frame) => JSON.parse(frame))).toEqual([
+      {event_type: 'interaction.connect', id: 'interaction-1'},
+      {
+        event_type: 'input',
+        content: [{type: 'text', text: 'during grace period'}],
+      },
+    ]);
+
+    factory.socket!.serverEvent({
+      event_type: 'step.start',
+      index: 0,
+      step: {type: 'model_output'},
+    });
+    factory.socket!.serverClose(1000);
+
+    const trailing: string[] = [];
+    for await (const event of stream) {
+      trailing.push(event.event_type);
+    }
+    expect(trailing).toEqual(['step.start']);
+    expect(factory.socket!.closed).toBeTrue();
+    await expectAsync(connection.send('after close')).toBeRejectedWithError(
+      Error,
+      'This live interaction is already terminal.',
+    );
+    connection.detach();
+    expect(factory.socket!.sent.length).toBe(2);
+  });
+
+  it('allows proactive detach() during a grace period after interaction.requires_reconnection', async () => {
+    const factory = new FakeWebSocketFactory();
+    const connection = await connectWebSocketInteraction(
+      parentClient(),
+      factory,
+      'interaction-1',
+    );
+    factory.socket!.serverEvent({
+      event_type: 'interaction.requires_reconnection',
+      time_left: '30s',
+    });
+    const first = await connection.receive().next();
+    expect(first.value?.event_type).toBe('interaction.requires_reconnection');
+
+    connection.detach();
+    expect(factory.socket!.sent.map((frame) => JSON.parse(frame))).toEqual([
+      {event_type: 'interaction.connect', id: 'interaction-1'},
+      {event_type: 'interaction.disconnect'},
+    ]);
+    expect(factory.socket!.closed).toBeTrue();
+  });
+
+  it('raises APIWebSocketError on abnormal close after interaction.requires_reconnection', async () => {
+    for (const closeCode of [1011, 1006]) {
+      const factory = new FakeWebSocketFactory();
+      const connection = await connectWebSocketInteraction(
+        parentClient(),
+        factory,
+        `interaction-${closeCode}`,
+      );
+      factory.socket!.serverEvent({
+        event_type: 'interaction.requires_reconnection',
+      });
+      factory.socket!.serverClose(closeCode);
+
+      const received: string[] = [];
+      let error: unknown;
+      try {
+        for await (const event of connection.receive()) {
+          received.push(event.event_type);
+        }
+      } catch (caught) {
+        error = caught;
+      }
+
+      expect(received).toEqual(['interaction.requires_reconnection']);
+      expect(error).toBeInstanceOf(APIWebSocketError);
+      expect((error as APIWebSocketError).closeCode).toBe(closeCode);
+    }
+  });
+
+  it('raises APIWebSocketError on code 1000 close without prior interaction.requires_reconnection', async () => {
+    for (const priorEvent of [
+      undefined,
+      {event_type: 'step.start', index: 0, step: {type: 'model_output'}},
+    ]) {
+      const factory = new FakeWebSocketFactory();
+      const connection = await connectWebSocketInteraction(
+        parentClient(),
+        factory,
+        'interaction-1',
+      );
+      if (priorEvent) {
+        factory.socket!.serverEvent(priorEvent);
+      }
+      factory.socket!.serverClose(1000);
+
+      const received: string[] = [];
+      let error: unknown;
+      try {
+        for await (const event of connection.receive()) {
+          received.push(event.event_type);
+        }
+      } catch (caught) {
+        error = caught;
+      }
+
+      expect(received).toEqual(priorEvent ? [priorEvent.event_type] : []);
+      expect(error).toBeInstanceOf(APIWebSocketError);
+      expect((error as APIWebSocketError).closeCode).toBe(1000);
+    }
+  });
+
   it('does not send a disconnect frame after a connection error', async () => {
     const factory = new FakeWebSocketFactory();
     const connection = await connectWebSocketInteraction(
@@ -2500,6 +2666,220 @@ describe('Live Interactions WebRTC transport', () => {
       'Failed to complete WebRTC live setup.',
     );
     expect((caughtError as Error).message).not.toContain('secret');
+  });
+
+  it('ends cleanly on remote DataChannel close or peer closed state after interaction.requires_reconnection', async () => {
+    nextResponse = {
+      status: 200,
+      body: {
+        answer_sdp: 'v=0\r\no=- 31 31 IN IP4 127.0.0.1\r\n',
+      },
+    };
+
+    for (const closeMode of ['datachannel', 'peer_closed'] as const) {
+      let fakePc: FakeRTCPeerConnection | undefined;
+      const transport = new InteractionWebRTCTransport({
+        peerConnectionFactory: () => {
+          fakePc = new FakeRTCPeerConnection();
+          return castPC(fakePc);
+        },
+      });
+      const session = await ai.interactions.connect(
+        `interaction-webrtc-reconnect-${closeMode}`,
+        {transport},
+      );
+      const dc = fakePc!.createdChannels[0]!;
+      dc.receiveJson({
+        events: [
+          {event_type: 'step.start', index: 0, step: {type: 'model_output'}},
+          {event_type: 'interaction.requires_reconnection'},
+        ],
+      });
+
+      if (closeMode === 'datachannel') {
+        dc.readyState = 'closed';
+        dc.onclose?.({});
+      } else {
+        fakePc!.setConnectionState('closed');
+      }
+
+      const received: string[] = [];
+      for await (const event of session.receive()) {
+        received.push(event.event_type);
+      }
+
+      expect(received).toEqual([
+        'step.start',
+        'interaction.requires_reconnection',
+      ]);
+      expect(fakePc!.closed).toBeTrue();
+      await expectAsync(session.send('after reconnect')).toBeRejectedWithError(
+        Error,
+        'This live interaction is already terminal.',
+      );
+      await session.complete();
+      await session.cancel();
+      expect(() => session.detach()).not.toThrow();
+      expect(dc.sentPayloads).toEqual([]);
+    }
+  });
+
+  it('keeps the WebRTC DataChannel open during a grace period after interaction.requires_reconnection', async () => {
+    nextResponse = {
+      status: 200,
+      body: {
+        answer_sdp: 'v=0\r\no=- 32 32 IN IP4 127.0.0.1\r\n',
+      },
+    };
+
+    let fakePc: FakeRTCPeerConnection | undefined;
+    const transport = new InteractionWebRTCTransport({
+      peerConnectionFactory: () => {
+        fakePc = new FakeRTCPeerConnection();
+        return castPC(fakePc);
+      },
+    });
+    const session = await ai.interactions.connect(
+      'interaction-webrtc-grace-period',
+      {transport},
+    );
+    const dc = fakePc!.createdChannels[0]!;
+    dc.receiveJson({
+      event_type: 'interaction.requires_reconnection',
+      time_left: '30s',
+    });
+
+    const stream = session.receive();
+    const first = await stream.next();
+    expect(first.done).toBeFalse();
+    expect(first.value?.event_type).toBe('interaction.requires_reconnection');
+    expect(fakePc!.closed).toBeFalse();
+
+    await session.send('during grace period');
+    expect(dc.sentPayloads.map((frame) => JSON.parse(frame))).toEqual([
+      {
+        event_type: 'input',
+        content: [{type: 'text', text: 'during grace period'}],
+      },
+    ]);
+
+    dc.receiveJson({
+      event_type: 'step.start',
+      index: 0,
+      step: {type: 'model_output'},
+    });
+    dc.readyState = 'closed';
+    dc.onclose?.({});
+
+    const trailing: string[] = [];
+    for await (const event of stream) {
+      trailing.push(event.event_type);
+    }
+    expect(trailing).toEqual(['step.start']);
+    expect(fakePc!.closed).toBeTrue();
+    await expectAsync(session.send('after close')).toBeRejectedWithError(
+      Error,
+      'This live interaction is already terminal.',
+    );
+    expect(() => session.detach()).not.toThrow();
+    expect(dc.sentPayloads.length).toBe(1);
+  });
+
+  it('raises APIWebRTCError on transport or peer failure after interaction.requires_reconnection', async () => {
+    nextResponse = {
+      status: 200,
+      body: {
+        answer_sdp: 'v=0\r\no=- 33 33 IN IP4 127.0.0.1\r\n',
+      },
+    };
+
+    for (const failureMode of [
+      'connection_failed',
+      'ice_failed',
+      'channel_error',
+    ] as const) {
+      let fakePc: FakeRTCPeerConnection | undefined;
+      const transport = new InteractionWebRTCTransport({
+        peerConnectionFactory: () => {
+          fakePc = new FakeRTCPeerConnection();
+          return castPC(fakePc);
+        },
+      });
+      const session = await ai.interactions.connect(
+        `interaction-webrtc-fail-${failureMode}`,
+        {transport},
+      );
+      const dc = fakePc!.createdChannels[0]!;
+      dc.receiveJson({event_type: 'interaction.requires_reconnection'});
+
+      if (failureMode === 'connection_failed') {
+        fakePc!.setConnectionState('failed');
+      } else if (failureMode === 'ice_failed') {
+        fakePc!.setIceConnectionState('failed');
+      } else {
+        dc.onerror?.(new Error('sctp error'));
+        dc.readyState = 'closed';
+        dc.onclose?.({});
+      }
+
+      const received: string[] = [];
+      let caughtError: unknown;
+      try {
+        for await (const event of session.receive()) {
+          received.push(event.event_type);
+        }
+      } catch (err) {
+        caughtError = err;
+      }
+
+      expect(received).toEqual(['interaction.requires_reconnection']);
+      expect(caughtError).toBeInstanceOf(APIWebRTCError);
+      expect((caughtError as APIWebRTCError).closeCode).toBe(1006);
+    }
+  });
+
+  it('raises APIWebRTCError(1006) on unexpected remote DataChannel close without prior interaction.requires_reconnection', async () => {
+    nextResponse = {
+      status: 200,
+      body: {
+        answer_sdp: 'v=0\r\no=- 34 34 IN IP4 127.0.0.1\r\n',
+      },
+    };
+
+    let fakePc: FakeRTCPeerConnection | undefined;
+    const transport = new InteractionWebRTCTransport({
+      peerConnectionFactory: () => {
+        fakePc = new FakeRTCPeerConnection();
+        return castPC(fakePc);
+      },
+    });
+    const session = await ai.interactions.connect(
+      'interaction-webrtc-unexpected-close',
+      {transport},
+    );
+    const dc = fakePc!.createdChannels[0]!;
+    dc.receiveJson({
+      event_type: 'step.start',
+      index: 0,
+      step: {type: 'model_output'},
+    });
+    dc.readyState = 'closed';
+    dc.onclose?.({});
+
+    const received: string[] = [];
+    let caughtError: unknown;
+    try {
+      for await (const event of session.receive()) {
+        received.push(event.event_type);
+      }
+    } catch (err) {
+      caughtError = err;
+    }
+
+    expect(received).toEqual(['step.start']);
+    expect(caughtError).toBeInstanceOf(APIWebRTCError);
+    expect((caughtError as APIWebRTCError).closeCode).toBe(1006);
+    expect(fakePc!.closed).toBeTrue();
   });
 });
 
