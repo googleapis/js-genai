@@ -122,7 +122,7 @@ const LIVE_CONTRACT_FIXTURES: {valid: unknown[]; invalid: unknown[]} = {
       event_type: 'interaction.disconnect',
     },
     {
-      event_type: 'input.audio.end',
+      event_type: 'input.audio.stop',
     },
   ],
   invalid: [null, undefined, 123, true],
@@ -442,7 +442,7 @@ describe('Live Interactions WebSocket transport', () => {
       factory,
       'interaction-1',
     );
-    await connection.send({event_type: 'input.audio.end'});
+    await connection.send({event_type: 'input.audio.stop'});
     factory.socket!.serverEvent({
       events: [
         {event_type: 'step.start', index: 0, step: {type: 'thought'}},
