@@ -5393,9 +5393,7 @@ export declare interface Operation<T> {
 }
 
 /** A video generation operation. */
-export class GenerateVideosOperation
-  implements Operation<GenerateVideosResponse>
-{
+export class GenerateVideosOperation implements Operation<GenerateVideosResponse> {
   /** The server-assigned name, which is only unique within the same service that originally returns it. If you use the default HTTP mapping, the `name` should be a resource name ending with `operations/{unique_id}`. */
   name?: string;
   /** Service-specific metadata associated with the operation. It typically contains progress information and common metadata such as create time. Some services might not provide such metadata.  Any method that returns a long-running operation should document the metadata type, if any. */
@@ -8229,8 +8227,7 @@ export declare interface OperationFromAPIResponseParameters {
  *
  * @deprecated This interface will be deprecated. Please use `ThinkingConfig` instead.
  */
-export declare interface GenerationConfigThinkingConfig
-  extends ThinkingConfig {}
+export declare interface GenerationConfigThinkingConfig extends ThinkingConfig {}
 
 /** Generates the parameters for the private registerFiles method. */
 export declare interface RegisterFilesParameters {
@@ -9082,9 +9079,7 @@ export class UploadToFileSearchStoreResponse {
 }
 
 /** Long-running operation for uploading a file to a FileSearchStore. */
-export class UploadToFileSearchStoreOperation
-  implements Operation<UploadToFileSearchStoreResponse>
-{
+export class UploadToFileSearchStoreOperation implements Operation<UploadToFileSearchStoreResponse> {
   /** The server-assigned name, which is only unique within the same service that originally returns it. If you use the default HTTP mapping, the `name` should be a resource name ending with `operations/{unique_id}`. */
   name?: string;
   /** Service-specific metadata associated with the operation. It typically contains progress information and common metadata such as create time. Some services might not provide such metadata.  Any method that returns a long-running operation should document the metadata type, if any. */
