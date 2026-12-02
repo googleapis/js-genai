@@ -164,6 +164,7 @@ import type { StepDelta as StepDelta$Import } from "./models/interactions/step-d
 import type { StepStart as StepStart$Import } from "./models/interactions/step-start.js";
 import type { StepStop as StepStop$Import } from "./models/interactions/step-stop.js";
 import type { Step as Step$Import } from "./models/interactions/step.js";
+import type { SystemInputStep as SystemInputStep$Import } from "./models/interactions/system-input-step.js";
 import type { TextAnnotationDelta as TextAnnotationDelta$Import } from "./models/interactions/text-annotation-delta.js";
 import type { TextContent as TextContent$Import } from "./models/interactions/text-content.js";
 import type { TextDelta as TextDelta$Import } from "./models/interactions/text-delta.js";
@@ -407,6 +408,7 @@ type Step$ = Step$Import;
 type StepDelta$ = StepDelta$Import;
 type StepStart$ = StepStart$Import;
 type StepStop$ = StepStop$Import;
+type SystemInputStep$ = SystemInputStep$Import;
 type TextContent$ = TextContent$Import;
 type TextResponseFormat$ = TextResponseFormat$Import;
 type ThinkingLevel$ = ThinkingLevel$Import;
@@ -501,6 +503,16 @@ type Retrieval$ = Retrieval$Import;
 type ToolSearch$ = ToolSearch$Import;
 type URLContext$ = URLContext$Import;
 type VertexAISearchConfig$ = VertexAISearchConfig$Import;
+type CodeExecution$2 = CodeExecution$Import;
+type ComputerUse$2 = ComputerUse$Import;
+type FileSearch$2 = FileSearch$Import;
+type GoogleMaps$2 = GoogleMaps$Import;
+type GoogleSearch$2 = GoogleSearch$Import;
+type MCPServer$2 = MCPServer$Import;
+type Retrieval$2 = Retrieval$Import;
+type ToolSearch$2 = ToolSearch$Import;
+type URLContext$2 = URLContext$Import;
+type VertexAISearchConfig$2 = VertexAISearchConfig$Import;
 type Smart$ = SmartTranscriptionMode$Import;
 type Verbatim$ = VerbatimTranscriptionMode$Import;
 type Arguments$6 = URLContextCallArguments$Import;
@@ -773,6 +785,7 @@ export type Step = Step$;
 export type StepDelta = StepDelta$;
 export type StepStart = StepStart$;
 export type StepStop = StepStop$;
+export type SystemInputStep = SystemInputStep$;
 export type Text = Text$;
 export type TextAnnotationDelta = TextAnnotationDelta$;
 export type TextContent = TextContent$;
@@ -1005,6 +1018,7 @@ export declare namespace Interactions {
   export interface StepDelta extends StepDelta$ {}
   export type StepStart = StepStart$;
   export type StepStop = StepStop$;
+  export interface SystemInputStep extends SystemInputStep$ {}
   export type TextContent = TextContent$;
   export type TextResponseFormat = TextResponseFormat$;
   export type ThinkingLevel = ThinkingLevel$;
@@ -1155,7 +1169,7 @@ export declare namespace Interactions {
     export type URLContextResult = URLContextResult$2;
     export type Video = Video$;
   }
-  export namespace Tool {
+  export namespace SystemInputStep {
     export type CodeExecution = CodeExecution$;
     export type ComputerUse = ComputerUse$;
     export type FileSearch = FileSearch$;
@@ -1167,6 +1181,20 @@ export declare namespace Interactions {
     export type URLContext = URLContext$;
     export namespace Retrieval {
       export type VertexAISearchConfig = VertexAISearchConfig$;
+    }
+  }
+  export namespace Tool {
+    export type CodeExecution = CodeExecution$2;
+    export type ComputerUse = ComputerUse$2;
+    export type FileSearch = FileSearch$2;
+    export type GoogleMaps = GoogleMaps$2;
+    export type GoogleSearch = GoogleSearch$2;
+    export type MCPServer = MCPServer$2;
+    export interface Retrieval extends Retrieval$2 {}
+    export type ToolSearch = ToolSearch$2;
+    export type URLContext = URLContext$2;
+    export namespace Retrieval {
+      export type VertexAISearchConfig = VertexAISearchConfig$2;
     }
   }
   export namespace TranscriptionMode {
