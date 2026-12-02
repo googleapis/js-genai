@@ -52,6 +52,12 @@ import { agentsCreate } from "./funcs/agents-create.js";
 import { agentsDelete } from "./funcs/agents-delete.js";
 import { agentsGet } from "./funcs/agents-get.js";
 import { agentsList } from "./funcs/agents-list.js";
+import { agentsTemplatesCreate } from "./funcs/agents-templates-create.js";
+import { agentsTemplatesDelete } from "./funcs/agents-templates-delete.js";
+import { agentsTemplatesGet } from "./funcs/agents-templates-get.js";
+import { agentsTemplatesList } from "./funcs/agents-templates-list.js";
+import { agentsTemplatesUpdate } from "./funcs/agents-templates-update.js";
+import { agentsUpdate } from "./funcs/agents-update.js";
 import { interactionsCancel } from "./funcs/interactions-cancel.js";
 import { interactionsCreate } from "./funcs/interactions-create.js";
 import { interactionsGet } from "./funcs/interactions-get.js";
@@ -897,10 +903,108 @@ export class GeminiNextGenInteractions {
   }
 }
 
+/**
+ * Client wrapper for Agent Templates CRUD operations.
+ */
+export class GeminiNextGenAgentTemplates {
+  constructor(
+    private readonly resolveClient: (apiVersion?: string) => GoogleGenAI,
+  ) {}
+
+  async create(
+    params:
+      | (Agents.Templates.AgentTemplateCreateParams & {
+          api_version?: string | undefined;
+        })
+      | null
+      | undefined = {},
+    options?: GoogleGenAIRequestOptions,
+  ): Promise<Agents.Templates.AgentTemplate> {
+    const { api_version, ...body } = params ?? {};
+    return unwrapWithSdkHttpResponse(
+      agentsTemplatesCreate(
+        this.resolveClient(api_version),
+        body,
+        api_version,
+        toGoogleGenAIRequestOptions(options),
+      ),
+    );
+  }
+
+  async list(
+    params: Agents.Templates.AgentTemplateListParams | null | undefined = {},
+    options?: GoogleGenAIRequestOptions,
+  ): Promise<Agents.Templates.AgentTemplateListResponse> {
+    const { api_version, page_size, page_token } = params ?? {};
+    return unwrapWithSdkHttpResponse(
+      agentsTemplatesList(
+        this.resolveClient(api_version),
+        api_version,
+        page_size,
+        page_token,
+        toGoogleGenAIRequestOptions(options),
+      ),
+    );
+  }
+
+  async get(
+    id: string,
+    params: Agents.Templates.AgentTemplateGetParams | null | undefined = {},
+    options?: GoogleGenAIRequestOptions,
+  ): Promise<Agents.Templates.AgentTemplate> {
+    return unwrapWithSdkHttpResponse(
+      agentsTemplatesGet(
+        this.resolveClient(params?.api_version),
+        id,
+        params?.api_version,
+        toGoogleGenAIRequestOptions(options),
+      ),
+    );
+  }
+
+  async update(
+    id: string,
+    params: Agents.Templates.AgentTemplateUpdateParams | null | undefined = {},
+    options?: GoogleGenAIRequestOptions,
+  ): Promise<Agents.Templates.AgentTemplate> {
+    const { api_version, update_mask, ...body } = params ?? {};
+    return unwrapWithSdkHttpResponse(
+      agentsTemplatesUpdate(
+        this.resolveClient(api_version),
+        id,
+        body,
+        api_version,
+        update_mask,
+        toGoogleGenAIRequestOptions(options),
+      ),
+    );
+  }
+
+  async delete(
+    id: string,
+    params: Agents.Templates.AgentTemplateDeleteParams | null | undefined = {},
+    options?: GoogleGenAIRequestOptions,
+  ): Promise<Agents.Templates.AgentTemplateDeleteResponse> {
+    return unwrapWithSdkHttpResponse(
+      agentsTemplatesDelete(
+        this.resolveClient(params?.api_version),
+        id,
+        params?.api_version,
+        toGoogleGenAIRequestOptions(options),
+      ),
+    );
+  }
+}
+
 export class GeminiNextGenAgents {
   private sdk: GoogleGenAI | undefined;
+  readonly templates: GeminiNextGenAgentTemplates;
 
-  constructor(private readonly parentClient: GoogleGenAIParentClient) {}
+  constructor(private readonly parentClient: GoogleGenAIParentClient) {
+    this.templates = new GeminiNextGenAgentTemplates((apiVersion) =>
+      this.getClient(apiVersion),
+    );
+  }
 
   async create(
     params: Agents.AgentCreateParams | null | undefined = {},
@@ -921,14 +1025,14 @@ export class GeminiNextGenAgents {
     params: Agents.AgentListParams | null | undefined = {},
     options?: GoogleGenAIRequestOptions,
   ): Promise<Agents.AgentListResponse> {
-    const { api_version, page_size, page_token, parent } = params ?? {};
+    const { api_version, page_size, page_token, template } = params ?? {};
     return unwrapWithSdkHttpResponse(
       agentsList(
         this.getClient(api_version),
         api_version,
         page_size,
         page_token,
-        parent,
+        template,
         toGoogleGenAIRequestOptions(options),
       ),
     );
@@ -944,6 +1048,24 @@ export class GeminiNextGenAgents {
         this.getClient(params?.api_version),
         id,
         params?.api_version,
+        toGoogleGenAIRequestOptions(options),
+      ),
+    );
+  }
+
+  async update(
+    id: string,
+    params: Agents.AgentUpdateParams | null | undefined = {},
+    options?: GoogleGenAIRequestOptions,
+  ): Promise<Agents.Agent> {
+    const { api_version, update_mask, ...body } = params ?? {};
+    return unwrapWithSdkHttpResponse(
+      agentsUpdate(
+        this.getClient(api_version),
+        id,
+        body,
+        api_version,
+        update_mask,
         toGoogleGenAIRequestOptions(options),
       ),
     );

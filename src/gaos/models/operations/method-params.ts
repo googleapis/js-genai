@@ -19,12 +19,14 @@ import type { OAuth2UpdateConfig } from "../credentials/o-auth2-update-config.js
 import type { CreateAgentInteraction } from "../interactions/create-agent-interaction.js";
 import type { CreateModelInteraction } from "../interactions/create-model-interaction.js";
 import type { CancelInteractionByIdRequest } from "./cancel-interaction-by-id.js";
+import type { CreateAgentTemplateRequest } from "./create-agent-template.js";
 import type { CreateAgentRequest } from "./create-agent.js";
 import type { CreateCredentialRequest } from "./create-credential.js";
 import type { CreateInteractionAuthTokenRequest } from "./create-interaction-auth-token.js";
 import type { CreateInteractionRequest } from "./create-interaction.js";
 import type { CreateTriggerRequest } from "./create-trigger.js";
 import type { CreateWebhookRequest } from "./create-webhook.js";
+import type { DeleteAgentTemplateRequest } from "./delete-agent-template.js";
 import type { DeleteAgentRequest } from "./delete-agent.js";
 import type { DeleteCredentialRequest } from "./delete-credential.js";
 import type { DeleteEnvironmentRequest } from "./delete-environment.js";
@@ -33,6 +35,7 @@ import type { DeleteInteractionRequest } from "./delete-interaction.js";
 import type { DeleteTriggerRequest } from "./delete-trigger.js";
 import type { DeleteVoiceRequest } from "./delete-voice.js";
 import type { DeleteWebhookRequest } from "./delete-webhook.js";
+import type { GetAgentTemplateRequest } from "./get-agent-template.js";
 import type { GetAgentRequest } from "./get-agent.js";
 import type { GetCredentialRequest } from "./get-credential.js";
 import type { GetEnvironmentFilesRequest } from "./get-environment-files.js";
@@ -41,6 +44,7 @@ import type { GetInteractionByIdRequest } from "./get-interaction-by-id.js";
 import type { GetTriggerRequest } from "./get-trigger.js";
 import type { GetVoiceRequest } from "./get-voice.js";
 import type { GetWebhookRequest } from "./get-webhook.js";
+import type { ListAgentTemplatesRequest } from "./list-agent-templates.js";
 import type { ListAgentsRequest } from "./list-agents.js";
 import type { ListCredentialsRequest } from "./list-credentials.js";
 import type { ListEnvironmentsRequest } from "./list-environments.js";
@@ -50,6 +54,8 @@ import type { ListVoicesRequest } from "./list-voices.js";
 import type { ListWebhooksRequest } from "./list-webhooks.js";
 import type { RunTriggerRequest } from "./run-trigger.js";
 import type { StartEnvironmentFileUploadRequest } from "./start-environment-file-upload.js";
+import type { UpdateAgentTemplateRequest } from "./update-agent-template.js";
+import type { UpdateAgentRequest } from "./update-agent.js";
 import type { UpdateCredentialRequest } from "./update-credential.js";
 import type { UpdateTriggerRequest } from "./update-trigger.js";
 import type { UpdateWebhookRequest } from "./update-webhook.js";
@@ -65,6 +71,13 @@ export type CreateAgentParams =
     "body"
   >
   & CreateAgentRequest["body"];
+
+export type CreateAgentTemplateParams =
+  & Omit<
+    CreateAgentTemplateRequest,
+    "body"
+  >
+  & CreateAgentTemplateRequest["body"];
 
 export type CreateCredentialParams =
   & Omit<
@@ -169,6 +182,11 @@ export type DeleteAgentParams = Omit<
   "id"
 >;
 
+export type DeleteAgentTemplateParams = Omit<
+  DeleteAgentTemplateRequest,
+  "id"
+>;
+
 export type DeleteCredentialParams = Omit<
   DeleteCredentialRequest,
   "id"
@@ -206,6 +224,11 @@ export type DeleteWebhookParams = Omit<
 
 export type GetAgentParams = Omit<
   GetAgentRequest,
+  "id"
+>;
+
+export type GetAgentTemplateParams = Omit<
+  GetAgentTemplateRequest,
   "id"
 >;
 
@@ -254,6 +277,8 @@ export type GetWebhookParams = Omit<
 
 export type ListAgentsParams = ListAgentsRequest;
 
+export type ListAgentTemplatesParams = ListAgentTemplatesRequest;
+
 export type ListCredentialsParams = ListCredentialsRequest;
 
 export type ListEnvironmentsParams = ListEnvironmentsRequest;
@@ -278,6 +303,20 @@ export type StartEnvironmentFileUploadParams = Omit<
   StartEnvironmentFileUploadRequest,
   "environment" | "path"
 >;
+
+export type UpdateAgentParams =
+  & Omit<
+    UpdateAgentRequest,
+    "id" | "body"
+  >
+  & UpdateAgentRequest["body"];
+
+export type UpdateAgentTemplateParams =
+  & Omit<
+    UpdateAgentTemplateRequest,
+    "id" | "body"
+  >
+  & UpdateAgentTemplateRequest["body"];
 
 export type UpdateCredentialParams =
   & Omit<

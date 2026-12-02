@@ -14,6 +14,7 @@ import { agentsCreate } from "../funcs/agents-create.js";
 import { agentsDelete } from "../funcs/agents-delete.js";
 import { agentsGet } from "../funcs/agents-get.js";
 import { agentsList } from "../funcs/agents-list.js";
+import { agentsUpdate } from "../funcs/agents-update.js";
 import { ClientSDK, RequestOptions } from "../lib/sdks.js";
 import * as agents from "../models/agents/index.js";
 import * as interactions from "../models/interactions/index.js";
@@ -22,10 +23,17 @@ import {
   DeleteAgentParams,
   GetAgentParams,
   ListAgentsParams,
+  UpdateAgentParams,
 } from "../models/operations/method-params.js";
 import { APIPromise, unwrapAsAPIPromise } from "../types/async.js";
+import { Templates } from "./templates.js";
 
 export class Agents extends ClientSDK {
+  private _templates?: Templates;
+  get templates(): Templates {
+    return (this._templates ??= new Templates(this._options));
+  }
+
   /**
    * Lists all Agents.
    */
@@ -38,7 +46,7 @@ export class Agents extends ClientSDK {
       params?.api_version,
       params?.page_size,
       params?.page_token,
-      params?.parent,
+      params?.template,
       options,
     ));
   }
@@ -87,6 +95,25 @@ export class Agents extends ClientSDK {
       this,
       id,
       params?.api_version,
+      options,
+    ));
+  }
+
+  /**
+   * Updates an existing Agent.
+   */
+  update(
+    id: string,
+    params: UpdateAgentParams,
+    options?: RequestOptions,
+  ): APIPromise<agents.Agent> {
+    const { api_version, update_mask, ...body } = params;
+    return unwrapAsAPIPromise(agentsUpdate(
+      this,
+      id,
+      body,
+      api_version,
+      update_mask,
       options,
     ));
   }
