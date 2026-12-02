@@ -57,6 +57,13 @@ export type GenerationConfig = {
    */
   stop_sequences?: Array<string> | undefined;
   /**
+   * When true, the arguments of a single function call stream out in multiple
+   *
+   * @remarks
+   * `arguments_delta` pieces. Independent of the tool choice mode.
+   */
+  stream_function_call_arguments?: boolean | undefined;
+  /**
    * Controls the randomness of the output.
    *
    * @deprecated field: This will be removed in a future release, please migrate away from it as soon as possible.
