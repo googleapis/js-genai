@@ -125,4 +125,58 @@ describe('Batches inlined responses', () => {
       inlinedResponses[0].response instanceof types.GenerateContentResponse,
     ).toBeTrue();
   });
+
+  it('preserves Candidate.finishMessage on Gemini Developer API inlined responses', async () => {
+    const finishMessage = 'Malformed function call: call:default_api:x{';
+    const operationWithFinishMessage = {
+      ...BATCH_OPERATION,
+      metadata: {
+        ...BATCH_OPERATION.metadata,
+        output: {
+          inlinedResponses: {
+            inlinedResponses: [
+              {
+                response: {
+                  candidates: [
+                    {
+                      content: {role: 'model', parts: []},
+                      finishReason: 'MALFORMED_FUNCTION_CALL',
+                      finishMessage,
+                      index: 0,
+                    },
+                  ],
+                },
+                metadata: {key: 'request-1'},
+              },
+              {
+                response: {
+                  candidates: [
+                    {
+                      content: {role: 'model', parts: [{text: 'ok'}]},
+                      finishReason: 'STOP',
+                      index: 0,
+                    },
+                  ],
+                },
+                metadata: {key: 'request-2'},
+              },
+            ],
+          },
+        },
+      },
+    };
+    spyOn(global, 'fetch').and.returnValue(
+      Promise.resolve(okResponse(operationWithFinishMessage)),
+    );
+
+    const job = await client.batches.get({name: 'batches/inline-name'});
+    const inlinedResponses = job.dest?.inlinedResponses ?? [];
+
+    expect(
+      inlinedResponses[0].response?.candidates?.[0]?.finishMessage,
+    ).toEqual(finishMessage);
+    expect(
+      inlinedResponses[1].response?.candidates?.[0]?.finishMessage,
+    ).toBeUndefined();
+  });
 });
