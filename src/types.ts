@@ -776,42 +776,6 @@ export enum UrlRetrievalStatus {
   URL_RETRIEVAL_STATUS_UNSAFE = 'URL_RETRIEVAL_STATUS_UNSAFE',
 }
 
-/** Output only. The reason why the prompt was blocked. */
-export enum BlockedReason {
-  /**
-   * The blocked reason is unspecified.
-   */
-  BLOCKED_REASON_UNSPECIFIED = 'BLOCKED_REASON_UNSPECIFIED',
-  /**
-   * The prompt was blocked for safety reasons.
-   */
-  SAFETY = 'SAFETY',
-  /**
-   * The prompt was blocked for other reasons. For example, it may be due to the prompt's language, or because it contains other harmful content.
-   */
-  OTHER = 'OTHER',
-  /**
-   * The prompt was blocked because it contains a term from the terminology blocklist.
-   */
-  BLOCKLIST = 'BLOCKLIST',
-  /**
-   * The prompt was blocked because it contains prohibited content.
-   */
-  PROHIBITED_CONTENT = 'PROHIBITED_CONTENT',
-  /**
-   * The prompt was blocked because it contains content that is unsafe for image generation.
-   */
-  IMAGE_SAFETY = 'IMAGE_SAFETY',
-  /**
-   * The prompt was blocked by Model Armor. This enum value is not supported in Gemini API.
-   */
-  MODEL_ARMOR = 'MODEL_ARMOR',
-  /**
-   * The prompt was blocked as a jailbreak attempt. This enum value is not supported in Gemini API.
-   */
-  JAILBREAK = 'JAILBREAK',
-}
-
 /** Output only. The traffic type for this request. This enum is not supported in Gemini API. */
 export enum TrafficType {
   /**
@@ -866,6 +830,42 @@ export enum MediaModality {
    * The `Part` contains a document, such as a PDF.
    */
   DOCUMENT = 'DOCUMENT',
+}
+
+/** Output only. The reason why the prompt was blocked. */
+export enum BlockedReason {
+  /**
+   * The blocked reason is unspecified.
+   */
+  BLOCKED_REASON_UNSPECIFIED = 'BLOCKED_REASON_UNSPECIFIED',
+  /**
+   * The prompt was blocked for safety reasons.
+   */
+  SAFETY = 'SAFETY',
+  /**
+   * The prompt was blocked for other reasons. For example, it may be due to the prompt's language, or because it contains other harmful content.
+   */
+  OTHER = 'OTHER',
+  /**
+   * The prompt was blocked because it contains a term from the terminology blocklist.
+   */
+  BLOCKLIST = 'BLOCKLIST',
+  /**
+   * The prompt was blocked because it contains prohibited content.
+   */
+  PROHIBITED_CONTENT = 'PROHIBITED_CONTENT',
+  /**
+   * The prompt was blocked because it contains content that is unsafe for image generation.
+   */
+  IMAGE_SAFETY = 'IMAGE_SAFETY',
+  /**
+   * The prompt was blocked by Model Armor. This enum value is not supported in Gemini API.
+   */
+  MODEL_ARMOR = 'MODEL_ARMOR',
+  /**
+   * The prompt was blocked as a jailbreak attempt. This enum value is not supported in Gemini API.
+   */
+  JAILBREAK = 'JAILBREAK',
 }
 
 /** The stage of the underlying model. This enum is not supported in Vertex AI. */
@@ -3924,16 +3924,6 @@ export declare interface Candidate {
   continuationToken?: string;
 }
 
-/** Content filter results for a prompt sent in the request. Note: This is sent only in the first stream chunk and only if no candidates were generated due to content violations. */
-export class GenerateContentResponsePromptFeedback {
-  /** Output only. The reason why the prompt was blocked. */
-  blockReason?: BlockedReason;
-  /** Output only. A readable message that explains the reason why the prompt was blocked. This field is not supported in Gemini API. */
-  blockReasonMessage?: string;
-  /** Output only. A list of safety ratings for the prompt. There is one rating per category. */
-  safetyRatings?: SafetyRating[];
-}
-
 /** Represents a breakdown of token usage by modality. This message is used in CountTokensResponse and GenerateContentResponse.UsageMetadata to provide a detailed view of how many tokens are used by each modality (e.g., text, image, video) in a request. This is particularly useful for multimodal models, allowing you to track and manage token consumption for billing and quota purposes. */
 export declare interface ModalityTokenCount {
   /** The modality that this token count applies to. */
@@ -3942,7 +3932,7 @@ export declare interface ModalityTokenCount {
   tokenCount?: number;
 }
 
-/** Usage metadata about the content generation request and response. This message provides a detailed breakdown of token usage and other relevant metrics. This data type is not supported in Gemini API. */
+/** Usage metadata about the content generation request and response. */
 export class GenerateContentResponseUsageMetadata {
   /** Output only. A detailed breakdown of the token count for each modality in the cached content. */
   cacheTokensDetails?: ModalityTokenCount[];
@@ -3966,8 +3956,20 @@ export class GenerateContentResponseUsageMetadata {
   totalTokenCount?: number;
   /** Output only. The traffic type for this request. */
   trafficType?: TrafficType;
+  /** Output only. Service tier of the request. */
+  serviceTier?: ServiceTier;
   /** Output only. The prompt token count from the initial request prior to any continuation hops. */
   initialPromptTokenCount?: number;
+}
+
+/** Content filter results for a prompt sent in the request. Note: This is sent only in the first stream chunk and only if no candidates were generated due to content violations. */
+export class GenerateContentResponsePromptFeedback {
+  /** Output only. The reason why the prompt was blocked. */
+  blockReason?: BlockedReason;
+  /** Output only. A readable message that explains the reason why the prompt was blocked. This field is not supported in Gemini API. */
+  blockReasonMessage?: string;
+  /** Output only. A list of safety ratings for the prompt. There is one rating per category. */
+  safetyRatings?: SafetyRating[];
 }
 
 /** The status of the underlying model. This is used to indicate the stage of the underlying model and the retirement time if applicable. This data type is not supported in Vertex AI. */
