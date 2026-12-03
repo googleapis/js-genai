@@ -25,10 +25,11 @@ export type ListAgentsRequest = {
   page_size?: number | undefined;
   page_token?: string | undefined;
   /**
-   * Required. The parent resource to list agents from.
+   * Optional. Restricts results to agents instantiated from this template.
    *
    * @remarks
-   * Format: `projects/{project}/locations/{location}`
+   * "{id}" matches any version, "{id}@v{version}" matches agents pinned to a
+   * version, and "{id}@latest" matches agents that follow the latest version.
    */
-  parent?: string | undefined;
+  template?: string | undefined;
 };

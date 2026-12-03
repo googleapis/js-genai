@@ -1444,7 +1444,7 @@ export enum FeatureSelectionPreference {
   PRIORITIZE_COST = 'PRIORITIZE_COST',
 }
 
-/** Enum representing the Gemini Enterprise Agent Platform embedding API to use. */
+/** Enum representing the Gemini platform embedding API to use. */
 export enum EmbeddingApiType {
   /**
    * predict API endpoint (default)
@@ -1827,7 +1827,7 @@ export enum VoiceActivityType {
 /** Start of speech sensitivity. */
 export enum StartSensitivity {
   /**
-   * The default is START_SENSITIVITY_LOW for Gemini Enterprise Agent Platform and START_SENSITIVITY_HIGH for Gemini Live.
+   * The default is START_SENSITIVITY_LOW for Gemini platform and START_SENSITIVITY_HIGH for Gemini Live.
    */
   START_SENSITIVITY_UNSPECIFIED = 'START_SENSITIVITY_UNSPECIFIED',
   /**
@@ -1843,7 +1843,7 @@ export enum StartSensitivity {
 /** End of speech sensitivity. */
 export enum EndSensitivity {
   /**
-   * The default is END_SENSITIVITY_LOW for Gemini Enterprise Agent Platform and END_SENSITIVITY_HIGH for Gemini Live.
+   * The default is END_SENSITIVITY_LOW for Gemini platform and END_SENSITIVITY_HIGH for Gemini Live.
    */
   END_SENSITIVITY_UNSPECIFIED = 'END_SENSITIVITY_UNSPECIFIED',
   /**
@@ -2551,7 +2551,7 @@ export declare interface HttpOptions {
   timeout?: number;
   /** Extra parameters to add to the request body.
       The structure must match the backend API's request structure.
-      - Gemini Enterprise Agent Platform backend API docs: https://cloud.google.com/vertex-ai/docs/reference/rest
+      - Gemini platform backend API docs: https://cloud.google.com/vertex-ai/docs/reference/rest
       - GeminiAPI backend API docs: https://aistudio.google.com/api-reference */
   extraBody?: Record<string, unknown>;
   /** HTTP retry options for the request. */
@@ -3444,7 +3444,7 @@ export declare interface GenerateContentConfig {
    */
   imageConfig?: ImageConfig;
   /** Enables enhanced civic answers. It may not be available for all
-      models. This field is not supported in Gemini Enterprise Agent Platform.
+      models. This field is not supported in Gemini platform.
        */
   enableEnhancedCivicAnswers?: boolean;
   /** Settings for prompt and response sanitization using the Model Armor
@@ -3469,7 +3469,7 @@ export declare interface GenerateContentConfig {
   generationOutputConfig?: GenerationOutputConfig;
   /** Configures the logging behavior for a given request. If set, it
       takes precedence over the project-level logging config. This field is not
-      supported in Gemini Enterprise Agent Platform.
+      supported in Gemini platform.
        */
   store?: boolean;
 }
@@ -4320,19 +4320,19 @@ export declare interface EmbedContentConfig {
       using the earlier model (`models/embedding-001`).
        */
   outputDimensionality?: number;
-  /** Gemini Enterprise Agent Platform only. The MIME type of the input.
+  /** Gemini platform only. The MIME type of the input.
    */
   mimeType?: string;
-  /** Gemini Enterprise Agent Platform only. Whether to silently truncate inputs longer than
+  /** Gemini platform only. Whether to silently truncate inputs longer than
       the max sequence length. If this option is set to false, oversized inputs
       will lead to an INVALID_ARGUMENT error, similar to other text APIs.
        */
   autoTruncate?: boolean;
-  /** Gemini Enterprise Agent Platform only. Whether to enable OCR for document content.
+  /** Gemini platform only. Whether to enable OCR for document content.
       Only applicable to Gemini Embedding 2 models.
        */
   documentOcr?: boolean;
-  /** Gemini Enterprise Agent Platform only. Whether to extract audio from video content.
+  /** Gemini platform only. Whether to extract audio from video content.
       Only applicable to Gemini Embedding 2 models.
        */
   audioTrackExtraction?: boolean;
@@ -4349,7 +4349,7 @@ export declare interface EmbedContentParametersPrivate {
   /** The single content to embed. Only the `parts.text` fields will be counted.
    */
   content?: ContentUnion;
-  /** The Gemini Enterprise Agent Platform embedding API to use.
+  /** The Gemini platform embedding API to use.
    */
   embeddingApiType?: EmbeddingApiType;
   /** The multiple contents to embed.
@@ -4362,14 +4362,14 @@ export declare interface EmbedContentParametersPrivate {
 
 /** Statistics of the input text associated with the result of content embedding. */
 export declare interface ContentEmbeddingStatistics {
-  /** Gemini Enterprise Agent Platform only. If the input text was truncated due to having
+  /** Gemini platform only. If the input text was truncated due to having
       a length longer than the allowed maximum input.
        */
   truncated?: boolean;
-  /** Gemini Enterprise Agent Platform only. Number of tokens of the input text.
+  /** Gemini platform only. Number of tokens of the input text.
    */
   tokenCount?: number;
-  /** Gemini Enterprise Agent Platform only. List of modalities and their token count for the input content.
+  /** Gemini platform only. List of modalities and their token count for the input content.
    */
   tokensDetails?: ModalityTokenCount[];
 }
@@ -4379,15 +4379,15 @@ export declare interface ContentEmbedding {
   /** A list of floats representing an embedding.
    */
   values?: number[];
-  /** Gemini Enterprise Agent Platform only. Statistics of the input text associated with this
+  /** Gemini platform only. Statistics of the input text associated with this
       embedding.
        */
   statistics?: ContentEmbeddingStatistics;
 }
 
-/** Request-level metadata for the Gemini Enterprise Agent Platform Embed Content API. */
+/** Request-level metadata for the Gemini platform Embed Content API. */
 export declare interface EmbedContentMetadata {
-  /** Gemini Enterprise Agent Platform only. The total number of billable characters included
+  /** Gemini platform only. The total number of billable characters included
       in the request.
        */
   billableCharacterCount?: number;
@@ -4429,7 +4429,7 @@ export class EmbedContentResponse {
       the batch request.
        */
   embeddings?: ContentEmbedding[];
-  /** Gemini Enterprise Agent Platform only. Metadata about the request.
+  /** Gemini platform only. Metadata about the request.
    */
   metadata?: EmbedContentMetadata;
   /** Whether the input content was truncated before generating the embedding. This field is not supported in Gemini API. */
@@ -6352,7 +6352,7 @@ export declare interface TuningExample {
 export declare interface TuningDataset {
   /** GCS URI of the file containing training dataset in JSONL format. */
   gcsUri?: string;
-  /** The resource name of the Gemini Enterprise Agent Platform (previously known as Vertex AI) Multimodal Dataset that is used as training dataset. Example: 'projects/my-project-id-or-number/locations/my-location/datasets/my-dataset-id'. */
+  /** The resource name of the Gemini platform (previously known as Vertex AI) Multimodal Dataset that is used as training dataset. Example: 'projects/my-project-id-or-number/locations/my-location/datasets/my-dataset-id'. */
   vertexDatasetResource?: string;
   /** Inline examples with simple input/output text. */
   examples?: TuningExample[];
@@ -6361,7 +6361,7 @@ export declare interface TuningDataset {
 export declare interface TuningValidationDataset {
   /** GCS URI of the file containing validation dataset in JSONL format. */
   gcsUri?: string;
-  /** The resource name of the Gemini Enterprise Agent Platform (previously known as Vertex AI) Multimodal Dataset that is used as validation dataset. Example: 'projects/my-project-id-or-number/locations/my-location/datasets/my-dataset-id'. */
+  /** The resource name of the Gemini platform (previously known as Vertex AI) Multimodal Dataset that is used as validation dataset. Example: 'projects/my-project-id-or-number/locations/my-location/datasets/my-dataset-id'. */
   vertexDatasetResource?: string;
 }
 
@@ -6396,9 +6396,9 @@ export declare interface CreateTuningJobConfig {
   adapterSize?: AdapterSize;
   /** Tuning mode for tuning. */
   tuningMode?: TuningMode;
-  /** Custom base model for tuning. This is only supported for OSS models in Gemini Enterprise Agent Platform. */
+  /** Custom base model for tuning. This is only supported for OSS models in Gemini platform. */
   customBaseModel?: string;
-  /** The batch size hyperparameter for tuning. This is only supported for OSS models in Gemini Enterprise Agent Platform. */
+  /** The batch size hyperparameter for tuning. This is only supported for OSS models in Gemini platform. */
   batchSize?: number;
   /** The learning rate for tuning. OSS models only. Mutually exclusive with learning_rate_multiplier. */
   learningRate?: number;
@@ -7484,7 +7484,7 @@ export declare interface BatchJob {
   createTime?: string;
   /** Output only. Time when the Job for the first time entered the `JOB_STATE_RUNNING` state. */
   startTime?: string;
-  /** The time when the BatchJob was completed. This field is for Gemini Enterprise Agent Platform only.
+  /** The time when the BatchJob was completed. This field is for Gemini platform only.
    */
   endTime?: string;
   /** The time when the BatchJob was last updated.
@@ -7493,7 +7493,7 @@ export declare interface BatchJob {
   /** The name of the model that produces the predictions via the BatchJob.
    */
   model?: string;
-  /** Configuration for the input data. This field is for Gemini Enterprise Agent Platform only.
+  /** Configuration for the input data. This field is for Gemini platform only.
    */
   src?: BatchJobSource;
   /** Configuration for the output data.
@@ -7502,7 +7502,7 @@ export declare interface BatchJob {
   /** Information further describing the output of this job. Output only.
    */
   outputInfo?: BatchJobOutputInfo;
-  /** Statistics on completed and failed prediction instances. This field is for Gemini Enterprise Agent Platform only.
+  /** Statistics on completed and failed prediction instances. This field is for Gemini platform only.
    */
   completionStats?: CompletionStats;
 }
@@ -8636,7 +8636,7 @@ If included the server will send SessionResumptionUpdate messages. */
   /** Config for translation. */
   translationConfig?: TranslationConfig;
   /** Labels with user-defined metadata for the session. In Gemini
-      Enterprise Agent Platform, they are used for billing and reporting. */
+      platform, they are used for billing and reporting. */
   labels?: Record<string, string>;
   /** Configures the exchange of history between the client and the server. */
   historyConfig?: HistoryConfig;

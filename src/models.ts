@@ -171,7 +171,7 @@ export class Models extends BaseModule {
   /**
    * Makes an API request to generate content with a given model.
    *
-   * For the `model` parameter, supported formats for Gemini Enterprise Agent Platform API include:
+   * For the `model` parameter, supported formats for Gemini platform API include:
    * - The Gemini model ID, for example: 'gemini-3.8-flash'
    * - The full resource name starts with 'projects/', for example:
    *  'projects/my-project-id/locations/us-central1/publishers/google/models/gemini-3.8-flash'
@@ -311,7 +311,7 @@ export class Models extends BaseModule {
    * Makes an API request to generate content with a given model and yields the
    * response in chunks.
    *
-   * For the `model` parameter, supported formats for Gemini Enterprise Agent Platform API include:
+   * For the `model` parameter, supported formats for Gemini platform API include:
    * - The Gemini model ID, for example: 'gemini-3.8-flash'
    * - The full resource name starts with 'projects/', for example:
    *  'projects/my-project-id/locations/us-central1/publishers/google/models/gemini-3.8-flash'
@@ -706,7 +706,7 @@ export class Models extends BaseModule {
 
   /**
    * Upscales an image based on an image, upscale factor, and configuration.
-   * Only supported in Gemini Enterprise Agent Platform currently.
+   * Only supported in Gemini platform currently.
    *
    * @param params - The parameters for upscaling an image.
    * @return The response from the API.

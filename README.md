@@ -11,7 +11,7 @@
 The Google Gen AI JavaScript SDK is designed for
 TypeScript and JavaScript developers to build applications powered by Gemini. The SDK
 supports both the [Gemini Developer API](https://aistudio.google.com/docs)
-and [Gemini Enterprise Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform) (formerly Vertex AI).
+and [Gemini platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform) (formerly Vertex AI).
 
 > [!WARNING]
 > **Updates to Automatic Function Calling (AFC) in upcoming SDK version:**
@@ -47,7 +47,7 @@ We recommend using our Code Generation instructions [`codegen_instructions.md`](
 
 1. Node.js version 22 or later
 
-### The following are required for Gemini Enterprise Agent Platform users (excluding Vertex AI Studio)
+### The following are required for Gemini platform users (excluding Vertex AI Studio)
 1.  [Select](https://console.cloud.google.com/project) or [create](https://cloud.google.com/resource-manager/docs/creating-managing-projects#creating_a_project) a Google Cloud project.
 1.  [Enable billing for your project](https://cloud.google.com/billing/docs/how-to/modify-project).
 1.  [Enable the Vertex AI API](https://console.cloud.google.com/flows/enableapi?apiid=aiplatform.googleapis.com).
@@ -95,18 +95,18 @@ main();
 
 The Google Gen AI SDK provides support for both the
 [Gemini Developer API](https://aistudio.google.com/docs) and
-[Gemini Enterprise Agent Platform](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/overview)
+[Gemini platform](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/overview)
  implementations of the Gemini API.
 
 <details>
-<summary><b>Gemini Developer API or Gemini Enterprise Agent Platform?</b></summary>
+<summary><b>Gemini Developer API or Gemini platform?</b></summary>
 
 Both services serve Gemini models through the same `GoogleGenAI` interface.
-Gemini Enterprise Agent Platform was formerly called Vertex AI. The older
+Gemini platform was formerly called Vertex AI. The older
 `vertexai: true` option and `GOOGLE_GENAI_USE_VERTEXAI` variable still select
 it.
 
-| | Gemini Developer API | Gemini Enterprise Agent Platform |
+| | Gemini Developer API | Gemini platform |
 | --- | --- | --- |
 | Select it with | The default | `enterprise: true`, or `GOOGLE_GENAI_USE_ENTERPRISE=true` in Node.js |
 | Authentication | An API key from [Google AI Studio](https://aistudio.google.com/apikey) | [Google Cloud credentials](https://cloud.google.com/docs/authentication) with a `project` and `location`, or an API key (Express mode) |
@@ -117,10 +117,10 @@ it.
 
 Models, quotas and pricing differ between the services. See the
 [Gemini Developer API docs](https://ai.google.dev/gemini-api/docs) and the
-[Gemini Enterprise Agent Platform docs](https://docs.cloud.google.com/gemini-enterprise-agent-platform).
+[Gemini platform docs](https://docs.cloud.google.com/gemini-enterprise-agent-platform).
 
 Start with the Gemini Developer API if you want an API key and no Google Cloud
-setup. Use Gemini Enterprise Agent Platform if your app runs in a Google Cloud
+setup. Use Gemini platform if your app runs in a Google Cloud
 project and needs Google Cloud authentication or regional endpoints.
 
 </details>
@@ -148,9 +148,9 @@ import { GoogleGenAI } from '@google/genai';
 const ai = new GoogleGenAI({apiKey: 'GEMINI_API_KEY'});
 ```
 
-### Gemini Enterprise Agent Platform
+### Gemini platform
 
-Sample code for Gemini Enterprise Agent Platform initialization:
+Sample code for Gemini platform initialization:
 
 ```typescript
 import { GoogleGenAI } from '@google/genai';
@@ -166,7 +166,7 @@ const ai = new GoogleGenAI({
 
 For NodeJS environments, you can create a client by configuring the necessary
 environment variables. Configuration setup instructions depends on whether
-you're using the Gemini Developer API or the Gemini Enterprise Agent Platform.
+you're using the Gemini Developer API or Gemini platform.
 
 **Gemini Developer API:** Set `GOOGLE_API_KEY` as shown below:
 
@@ -174,7 +174,7 @@ you're using the Gemini Developer API or the Gemini Enterprise Agent Platform.
 export GOOGLE_API_KEY='your-api-key'
 ```
 
-**Gemini Enterprise Agent Platform:** Set `GOOGLE_GENAI_USE_ENTERPRISE`,
+**Gemini platform:** Set `GOOGLE_GENAI_USE_ENTERPRISE`,
 `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`, as shown below:
 
 ```bash
@@ -193,7 +193,7 @@ const ai = new GoogleGenAI();
 
 By default, the SDK uses:
 - the stable `v1` API endpoints for the Gemini Developer API.
-- and the beta `v1beta1` API endpoints for Gemini Enterprise Agent Platform.
+- and the beta `v1beta1` API endpoints for Gemini platform.
 
 A different API version (for example `v1beta` or `v1alpha`) can be selected
 with `apiVersion` (or `httpOptions.apiVersion`). In Node.js, it can also be
@@ -201,10 +201,10 @@ selected with the `GOOGLE_GENAI_API_VERSION` environment variable. An
 explicitly configured version takes precedence over the environment variable.
 Setting `GOOGLE_GENAI_API_VERSION=beta` selects the beta version of whichever
 backend is in use: `v1beta` for the Gemini Developer API and `v1beta1` for
-Gemini Enterprise Agent Platform.
+Gemini platform.
 
 To set the API version use `apiVersion`. For example, to set the API version to
-`v1` for Gemini Enterprise Agent Platform:
+`v1` for Gemini platform:
 
 ```typescript
 const ai = new GoogleGenAI({
@@ -696,7 +696,7 @@ for (const output of interaction.outputs!) {
 This SDK (`@google/genai`) is Google Deepmind’s "vanilla" SDK for its generative
 AI offerings, and is where Google Deepmind adds new AI features.
 
-Models hosted either on the [Gemini Enterprise Agent Platform](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/overview) or the [Gemini Developer platform](https://aistudio.google.com/docs) are accessible through this SDK.
+Models hosted either on the [Gemini platform](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/overview) or the [Gemini Developer platform](https://aistudio.google.com/docs) are accessible through this SDK.
 
 Other SDKs may be offering additional AI frameworks on top of this SDK, or may
 be targeting specific project environments (like Firebase).
