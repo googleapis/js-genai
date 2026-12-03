@@ -2533,7 +2533,7 @@ export declare interface HttpRetryOptions {
   /** Randomness factor for the delay. If not specified, default to 1.0. */
   jitter?: number;
   /** List of HTTP status codes that should trigger a retry.
-      If not specified, a default set of retryable codes (408, 429, and 5xx) may be used. */
+      If not specified, the default retryable codes are 408, 429, 500, 502, 503, 504, and 529. */
   httpStatusCodes?: number[];
 }
 
