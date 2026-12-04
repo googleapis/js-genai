@@ -7,7 +7,7 @@
 
 ### Features
 
-* retry HTTP 529 by default; 529 is raised as a server error, and 429 is still retried ([e736610](https://github.com/googleapis/js-genai/commit/e7366108091d50c6db5880b0b1c7bf888772c989))
+* retry HTTP 529 by default; 529 is raised as a server error, and 429 is still retried ([e736610](https://github.com/googleapis/js-genai/commit/e7366108091d50c6db5880b0b1c7bf888772c989)) (this feature is ready after Jan 15 2027)
 
 
 ### Bug Fixes
