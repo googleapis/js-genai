@@ -125,4 +125,37 @@ describe('authTokens.create fieldMask', () => {
       'model,generationConfig.responseModalities,generationConfig.temperature,inputAudioTranscription,contextWindowCompression.triggerTokens',
     );
   });
+
+  it('includes historyConfig in bidiGenerateContentSetup and fieldMask', async () => {
+    await client.authTokens.create({
+      config: {
+        httpOptions: {apiVersion: 'v1alpha'},
+        uses: 1,
+        liveConnectConstraints: {
+          model: 'gemini-live-2.5-flash-preview',
+          config: {
+            responseModalities: [types.Modality.AUDIO],
+            historyConfig: {initialHistoryInClientContent: true},
+          },
+        },
+        lockAdditionalFields: [],
+      },
+    });
+
+    const body = JSON.parse(
+      fetchSpy.calls.mostRecent().args[1]?.body as string,
+    ) as {
+      bidiGenerateContentSetup?: Record<string, unknown>;
+      fieldMask?: string;
+    };
+
+    expect(body.bidiGenerateContentSetup).toEqual(
+      jasmine.objectContaining({
+        historyConfig: {initialHistoryInClientContent: true},
+      }),
+    );
+    expect(body.fieldMask).toEqual(
+      'model,generationConfig.responseModalities,historyConfig.initialHistoryInClientContent',
+    );
+  });
 });
