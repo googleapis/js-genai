@@ -76,17 +76,12 @@ export class Pager<T> implements AsyncIterable<T> {
 
     this.sdkHttpResponseInternal = response?.sdkHttpResponse;
     this.idxInternal = 0;
-    let requestParams: PagedItemConfig = {config: {}};
-    if (!params || Object.keys(params).length === 0) {
-      requestParams = {config: {}};
-    } else if (typeof params === 'object') {
-      requestParams = {...params};
-    } else {
-      requestParams = params;
-    }
-    if (requestParams['config']) {
-      requestParams['config']['pageToken'] = response['nextPageToken'];
-    }
+    const config = {
+      ...(params && typeof params === 'object' ? params.config : undefined),
+      pageToken: response['nextPageToken'],
+    };
+    const requestParams: PagedItemConfig =
+      params && typeof params === 'object' ? {...params, config} : {config};
     this.paramsInternal = requestParams;
     this.pageInternalSize =
       requestParams['config']?.['pageSize'] ?? this.pageInternal.length;
@@ -177,7 +172,7 @@ export class Pager<T> implements AsyncIterable<T> {
   [Symbol.asyncIterator](): AsyncIterator<T> {
     return {
       next: async () => {
-        if (this.idxInternal >= this.pageLength) {
+        while (this.idxInternal >= this.pageLength) {
           if (this.hasNextPage()) {
             await this.nextPage();
           } else {
@@ -228,9 +223,6 @@ export class Pager<T> implements AsyncIterable<T> {
    * Returns true if there are more pages to fetch from the API.
    */
   hasNextPage(): boolean {
-    if (this.params['config']?.['pageToken'] !== undefined) {
-      return true;
-    }
-    return false;
+    return Boolean(this.params['config']?.['pageToken']);
   }
 }
