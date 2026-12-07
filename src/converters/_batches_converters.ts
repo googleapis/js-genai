@@ -1620,6 +1620,16 @@ export function imageConfigToMldev(
     );
   }
 
+  const fromBackground = common.getValueByPath(fromObject, ['background']);
+  if (fromBackground != null) {
+    common.setValueByPath(toObject, ['background'], fromBackground);
+  }
+
+  const fromTask = common.getValueByPath(fromObject, ['task']);
+  if (fromTask != null) {
+    common.setValueByPath(toObject, ['task'], fromTask);
+  }
+
   return toObject;
 }
 
@@ -1993,6 +2003,13 @@ export function partToMldev(fromObject: types.Part): Record<string, unknown> {
   ]);
   if (fromAudioMetadata != null) {
     common.setValueByPath(toObject, ['audioMetadata'], fromAudioMetadata);
+  }
+
+  const fromImageMetadata = common.getValueByPath(fromObject, [
+    'imageMetadata',
+  ]);
+  if (fromImageMetadata != null) {
+    common.setValueByPath(toObject, ['imageMetadata'], fromImageMetadata);
   }
 
   return toObject;

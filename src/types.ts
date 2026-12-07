@@ -1424,6 +1424,22 @@ export enum PartMediaResolutionLevel {
   MEDIA_RESOLUTION_ULTRA_HIGH = 'MEDIA_RESOLUTION_ULTRA_HIGH',
 }
 
+/** How the model uses this image. */
+export enum ImageReferenceType {
+  /**
+   * Default value. No masked-editing role is assigned to the image.
+   */
+  REFERENCE_TYPE_UNSPECIFIED = 'REFERENCE_TYPE_UNSPECIFIED',
+  /**
+   * The image to edit; the mask is applied to it. At most one per turn. If no image is marked, the model selects the image to edit.
+   */
+  BASE_IMAGE = 'BASE_IMAGE',
+  /**
+   * A mask over the base image. White pixels mark the area to edit. Exactly one per masked edit; must match the base image's size.
+   */
+  MASK = 'MASK',
+}
+
 /** Resource scope. */
 export enum ResourceScope {
   /**
@@ -1442,6 +1458,44 @@ export enum FeatureSelectionPreference {
   PRIORITIZE_QUALITY = 'PRIORITIZE_QUALITY',
   BALANCED = 'BALANCED',
   PRIORITIZE_COST = 'PRIORITIZE_COST',
+}
+
+/** Background transparency mode for generated images. */
+export enum Background {
+  /**
+   * Default value. Treated as `AUTO`.
+   */
+  BACKGROUND_UNSPECIFIED = 'BACKGROUND_UNSPECIFIED',
+  /**
+   * The model automatically decides whether the background is transparent or opaque based on the prompt. Supported when the output MIME type is `image/png`, `image/jpeg`, or unset (when unset, transparent images are returned as `image/png` and opaque images as `image/jpeg`).
+   */
+  AUTO = 'AUTO',
+  /**
+   * Generates an image with a transparent background. Supported when the output MIME type is `image/png` or unset (unset returns `image/png`); fails with `INVALID_ARGUMENT` when the output MIME type is `image/jpeg`.
+   */
+  TRANSPARENT = 'TRANSPARENT',
+  /**
+   * Generates an image with an opaque background.
+   */
+  OPAQUE = 'OPAQUE',
+}
+
+/** Optional image task.
+
+If not set, the model decides what to do from the prompt and input images. */
+export enum ImageTask {
+  /**
+   * The model decides what to do from the prompt and input images.
+   */
+  TASK_UNSPECIFIED = 'TASK_UNSPECIFIED',
+  /**
+   * Upscales the input images to `image_size` without changing their content. Returns one image per input image, in input order.
+   */
+  UPSCALE = 'UPSCALE',
+  /**
+   * Generates an image as separate SVG layers.
+   */
+  SVG_LAYERING = 'SVG_LAYERING',
 }
 
 /** Enum representing the Gemini platform embedding API to use. */
@@ -2060,6 +2114,12 @@ export declare interface AudioMetadata {
   endOffset?: string;
 }
 
+/** Metadata describing how the model uses an input image. */
+export declare interface ImageMetadata {
+  /** Optional. How the model uses this image. */
+  referenceType?: ImageReferenceType;
+}
+
 /** A predicted server-side `ToolCall` returned from the model. This message contains information about a tool that the model wants to invoke. The client is NOT expected to execute this `ToolCall`. Instead, the client should pass this `ToolCall` back to the API in a subsequent turn within a `Content` message, along with the corresponding `ToolResponse`. */
 export declare interface ToolCall {
   /** Optional. Unique identifier of the tool call. The server returns the tool response with the matching `id`. */
@@ -2347,6 +2407,8 @@ export declare interface Part {
   /** Audio metadata. The metadata should only be specified while the
       audio data is presented in inline_data or file_data. */
   audioMetadata?: AudioMetadata;
+  /** Optional. Metadata describing how the model uses an input image. Only valid on parts that contain an image. */
+  imageMetadata?: ImageMetadata;
 }
 /**
  * Creates a `Part` object from a `URI` string.
@@ -3143,12 +3205,16 @@ export declare interface ImageConfigImageOutputOptions {
 
 /** The image generation configuration to be used in GenerateContentConfig. */
 export declare interface ImageConfig {
-  /** Aspect ratio of the generated images. Supported values are
-      "1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9", and "21:9". */
+  /** Aspect ratio of the generated images. Supported values depend on
+      the model and include "1:1", "1:4", "4:1", "1:8", "8:1", "2:3", "3:2",
+      "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", and "21:9". Cannot be
+      specified when `image_size` is set to custom pixel dimensions. */
   aspectRatio?: string;
   /** Optional. Specifies the size of generated images. Supported
-      values are `1K`, `2K`, `4K`. If not specified, the model will use default
-      value `1K`. */
+      values depend on the model and include `512`, `1K`, `2K`, `4K`, `8K`, or
+      custom pixel dimensions in `<width>x<height>` format (for example,
+      `1024x1024`). Custom pixel dimensions cannot be combined with
+      `aspect_ratio`. If not specified, the model uses its default size. */
   imageSize?: string;
   /** Controls the generation of people. Supported values are:
       ALLOW_ALL, ALLOW_ADULT, ALLOW_NONE. */
@@ -3163,6 +3229,10 @@ export declare interface ImageConfig {
   imageOutputOptions?: ImageConfigImageOutputOptions;
   /** Optional. Controls whether prominent people (celebrities) generation is allowed. If used with personGeneration, personGeneration enum would take precedence. For instance, if ALLOW_NONE is set, all person generation would be blocked. If this field is unspecified, the default behavior is to allow prominent people. This field is not supported in Gemini API. */
   prominentPeople?: ProminentPeople;
+  /** Optional. Background transparency mode for generated images. */
+  background?: Background;
+  /** Optional. Optional image task. If not set, the model decides what to do from the prompt and input images. */
+  task?: ImageTask;
 }
 
 /** Configuration for persisting output assets to external storage. */

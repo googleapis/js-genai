@@ -2175,6 +2175,13 @@ export function partToMldev(fromObject: types.Part): Record<string, unknown> {
     common.setValueByPath(toObject, ['audioMetadata'], fromAudioMetadata);
   }
 
+  const fromImageMetadata = common.getValueByPath(fromObject, [
+    'imageMetadata',
+  ]);
+  if (fromImageMetadata != null) {
+    common.setValueByPath(toObject, ['imageMetadata'], fromImageMetadata);
+  }
+
   return toObject;
 }
 
@@ -2324,6 +2331,13 @@ export function partToVertex(fromObject: types.Part): Record<string, unknown> {
   ]);
   if (fromAudioMetadata != null) {
     common.setValueByPath(toObject, ['audioMetadata'], fromAudioMetadata);
+  }
+
+  const fromImageMetadata = common.getValueByPath(fromObject, [
+    'imageMetadata',
+  ]);
+  if (fromImageMetadata != null) {
+    common.setValueByPath(toObject, ['imageMetadata'], fromImageMetadata);
   }
 
   return toObject;
