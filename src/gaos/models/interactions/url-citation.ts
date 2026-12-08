@@ -19,6 +19,10 @@ export type URLCitation = {
    */
   end_index?: number | undefined;
   /**
+   * The URL of the image from the source used for grounding.
+   */
+  image_url?: string | undefined;
+  /**
    * Start of segment of the response that is attributed to this source.
    *
    * @remarks
