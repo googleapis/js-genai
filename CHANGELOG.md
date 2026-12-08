@@ -9,7 +9,7 @@
 
 * Add `ImageConfig.background`, `ImageConfig.task` and `Part.image_metadata` ([6637766](https://github.com/googleapis/js-genai/commit/6637766b46492c185db94cbf760124cd921a780c))
 * Add image config, metadata, and citation fields to Interactions API ([651b3f7](https://github.com/googleapis/js-genai/commit/651b3f76c52e9772318799a8eeda8f5ff3b6e3e4))
-* retry HTTP 529 by default; 529 is raised as a server error, and 429 is still retried ([e736610](https://github.com/googleapis/js-genai/commit/e7366108091d50c6db5880b0b1c7bf888772c989))
+* retry HTTP 529 by default; 529 is raised as a server error, and 429 is still retried (this feature will be ready after Jan 15 2027) ([e736610](https://github.com/googleapis/js-genai/commit/e7366108091d50c6db5880b0b1c7bf888772c989))
 
 
 ### Bug Fixes
