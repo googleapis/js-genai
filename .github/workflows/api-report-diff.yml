@@ -2,7 +2,7 @@ name: API Report Diff
 
 on:
   pull_request:
-    types: [opened, synchronize]
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
     branches: [ 'main' ]
 
 permissions:
@@ -11,88 +11,752 @@ permissions:
 
 jobs:
   api-diff:
-    if: startsWith(github.head_ref, 'release-please--')
+    if: github.repository == 'googleapis/js-genai'
     runs-on: ubuntu-latest
 
     steps:
     - name: Checkout PR Branch
-      uses: actions/checkout@v4
+      uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       with:
+        fetch-depth: 2
         path: pr-branch
 
+    - name: Resolve Base Commit
+      id: base
+      run: echo "sha=$(git -C pr-branch rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
+
     - name: Checkout Base Branch
-      uses: actions/checkout@v4
+      uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       with:
-        ref: ${{ github.base_ref }}
+        ref: ${{ steps.base.outputs.sha }}
         path: base-branch
 
     - name: Setup Node.js (PR Branch)
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
       with:
         node-version: 22.x
         cache: 'npm'
         cache-dependency-path: pr-branch/package-lock.json
 
-    # 1. Build and generate reports for Base Branch (Old)
-    - name: Generate Base API Reports
+    # 1. Build and collect reports + rolled-up declarations for Base Branch (Old).
+    # `npm ci` runs `scripts/prepare.js`, which runs `npm run build` once.
+    - name: Generate Base API Reports and Declarations
       run: |
         cd base-branch
-        npm ci
-        # Run build. If it fails (e.g. old code is incompatible), ignore it.
-        npm run build || true
-        mkdir -p /tmp/old-reports
-        cp temp/api-report/*.api.md /tmp/old-reports/ || true
+        USE_LOCAL_BUILD=true npm ci
+        mkdir -p /tmp/old-reports /tmp/old-dts
+        for report in genai.api.md genai-node.api.md genai-web.api.md genai-tokenizer-node.api.md genai-vertex-internal.api.md; do
+          cp "temp/api-report/$report" "/tmp/old-reports/$report"
+        done
+        cp dist/genai.d.ts /tmp/old-dts/genai.d.ts
+        cp dist/node/node.d.ts /tmp/old-dts/genai-node.d.ts
+        cp dist/web/web.d.ts /tmp/old-dts/genai-web.d.ts
+        cp dist/tokenizer/node.d.ts /tmp/old-dts/genai-tokenizer-node.d.ts
+        cp dist/vertex_internal/index.d.ts /tmp/old-dts/genai-vertex-internal.d.ts
 
-    # 2. Build and generate reports for PR Branch (New)
-    - name: Generate PR API Reports
+    # 2. Build and collect reports + rolled-up declarations for PR Branch (New).
+    - name: Generate PR API Reports and Declarations
       run: |
         cd pr-branch
-        npm ci
-        npm run build
-        mkdir -p /tmp/new-reports
-        cp temp/api-report/*.api.md /tmp/new-reports/ || true
+        USE_LOCAL_BUILD=true npm ci
+        mkdir -p /tmp/new-reports /tmp/new-dts
+        for report in genai.api.md genai-node.api.md genai-web.api.md genai-tokenizer-node.api.md genai-vertex-internal.api.md; do
+          cp "temp/api-report/$report" "/tmp/new-reports/$report"
+        done
+        cp dist/genai.d.ts /tmp/new-dts/genai.d.ts
+        cp dist/node/node.d.ts /tmp/new-dts/genai-node.d.ts
+        cp dist/web/web.d.ts /tmp/new-dts/genai-web.d.ts
+        cp dist/tokenizer/node.d.ts /tmp/new-dts/genai-tokenizer-node.d.ts
+        cp dist/vertex_internal/index.d.ts /tmp/new-dts/genai-vertex-internal.d.ts
 
-    # 3. Diff and Generate Markdown Comment
-    - name: Generate Diff Comment
+    # 3. Diff declarations with the TypeScript compiler API, post PR comment, and fail on unapproved breaking changes
+    - name: Diff API Reports and Check Compatibility
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        PR_TITLE: ${{ github.event.pull_request.title }}
+        PR_BODY: ${{ github.event.pull_request.body }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        HAS_BREAKING_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'breaking change allowed') }}
+        IS_SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
       run: |
-        echo "" > /tmp/api-diff-body.md
+        # AST-based compatibility check across all rolled-up .d.ts entrypoints (including
+        # rolled-up GAOS / forgotten-export types and classes omitted from .api.md reports).
+        set +e
+        TS_PATH="$GITHUB_WORKSPACE/pr-branch/node_modules/typescript" \
+        node --input-type=module - /tmp/old-dts /tmp/new-dts > /tmp/ts-breaking.txt << 'EOF'
+        import * as fs from 'node:fs';
+        import * as path from 'node:path';
+        import { createRequire } from 'node:module';
 
+        const require = createRequire(import.meta.url);
+        const ts = require(process.env.TS_PATH);
+        const [oldDir, newDir] = process.argv.slice(2);
+        const entrypoints = [
+          'genai.d.ts',
+          'genai-node.d.ts',
+          'genai-web.d.ts',
+          'genai-tokenizer-node.d.ts',
+          'genai-vertex-internal.d.ts',
+        ];
+        const printer = ts.createPrinter({ removeComments: true });
+
+        function hasMod(node, kind) {
+          return Boolean(
+            ts.canHaveModifiers(node) &&
+              ts.getModifiers(node)?.some((m) => m.kind === kind),
+          );
+        }
+
+        function propName(nameNode, sf) {
+          if (!nameNode) return null;
+          if (ts.isPrivateIdentifier(nameNode)) return null;
+          if (
+            ts.isIdentifier(nameNode) ||
+            ts.isStringLiteral(nameNode) ||
+            ts.isNumericLiteral(nameNode)
+          ) {
+            return nameNode.text;
+          }
+          return printer
+            .printNode(ts.EmitHint.Unspecified, nameNode, sf)
+            .replace(/\s+/g, ' ')
+            .trim();
+        }
+
+        function unwrapParens(node) {
+          let cur = node;
+          while (cur && ts.isParenthesizedTypeNode(cur)) {
+            cur = cur.type;
+          }
+          return cur;
+        }
+
+        function flattenUnion(node) {
+          const unwrapped = unwrapParens(node);
+          if (!unwrapped) return [];
+          if (ts.isUnionTypeNode(unwrapped)) {
+            return unwrapped.types.flatMap(flattenUnion);
+          }
+          return [unwrapped];
+        }
+
+        function formatType(node, sf, aliasMap) {
+          if (!node) return 'any';
+          const cur = unwrapParens(node);
+          if (ts.isTypeReferenceNode(cur)) {
+            const nameText = ts.isIdentifier(cur.typeName)
+              ? aliasMap.get(cur.typeName.text) ?? cur.typeName.text
+              : printer
+                  .printNode(ts.EmitHint.Unspecified, cur.typeName, sf)
+                  .replace(/\s+/g, ' ')
+                  .trim();
+            if (cur.typeArguments?.length) {
+              return `${nameText}<${cur.typeArguments.map((a) => formatType(a, sf, aliasMap)).join(', ')}>`;
+            }
+            return nameText;
+          }
+          if (ts.isUnionTypeNode(cur)) {
+            return flattenUnion(cur)
+              .map((t) => formatType(t, sf, aliasMap))
+              .sort()
+              .join(' | ');
+          }
+          if (ts.isIntersectionTypeNode(cur)) {
+            return cur.types
+              .map((t) => formatType(t, sf, aliasMap))
+              .sort()
+              .join(' & ');
+          }
+          if (ts.isArrayTypeNode(cur)) {
+            return `${formatType(cur.elementType, sf, aliasMap)}[]`;
+          }
+          if (ts.isFunctionTypeNode(cur)) {
+            const params = cur.parameters
+              .map((p) => {
+                const rest = p.dotDotDotToken ? '...' : '';
+                const opt = p.questionToken ? '?' : '';
+                return `${rest}${opt}:${formatType(p.type, sf, aliasMap)}`;
+              })
+              .join(', ');
+            return `(${params}) => ${formatType(cur.type, sf, aliasMap)}`;
+          }
+          return printer
+            .printNode(ts.EmitHint.Unspecified, cur, sf)
+            .replace(/\s+/g, ' ')
+            .trim();
+        }
+
+        function normOptionalType(typeNode, isOptional, sf, aliasMap) {
+          if (!typeNode) return 'any';
+          if (!isOptional) return formatType(typeNode, sf, aliasMap);
+          const arms = flattenUnion(typeNode)
+            .map((t) => formatType(t, sf, aliasMap))
+            .filter((t) => t !== 'undefined');
+          return [...new Set(arms)].sort().join(' | ') || 'undefined';
+        }
+
+        function paramTypeCompatible(oldParam, newParam, oldSf, newSf, oldAlias, newAlias) {
+          const oldOpt = Boolean(oldParam.questionToken || oldParam.initializer);
+          const newOpt = Boolean(newParam.questionToken || newParam.initializer);
+          if (oldOpt && !newOpt) return false;
+          const oldT = normOptionalType(oldParam.type, oldOpt, oldSf, oldAlias);
+          const newT = normOptionalType(newParam.type, newOpt, newSf, newAlias);
+          if (oldT === newT || newT === 'any' || newT === 'unknown') return true;
+          const oldArms = new Set(
+            flattenUnion(oldParam.type)
+              .map((t) => formatType(t, oldSf, oldAlias))
+              .filter((t) => !(oldOpt && t === 'undefined')),
+          );
+          const newArms = new Set(
+            flattenUnion(newParam.type)
+              .map((t) => formatType(t, newSf, newAlias))
+              .filter((t) => !(newOpt && t === 'undefined')),
+          );
+          return oldArms.size > 0 && [...oldArms].every((a) => newArms.has(a));
+        }
+
+        function sigCompatible(oldSig, newSig, oldSf, newSf, oldAlias, newAlias) {
+          const oldTps = oldSig.typeParameters ?? [];
+          const newTps = newSig.typeParameters ?? [];
+          if (newTps.length < oldTps.length) return false;
+          for (let i = oldTps.length; i < newTps.length; i++) {
+            if (!newTps[i].default) return false;
+          }
+          const oldParams = oldSig.parameters ?? [];
+          const newParams = newSig.parameters ?? [];
+          for (let i = 0; i < oldParams.length; i++) {
+            const op = oldParams[i];
+            if (i < newParams.length) {
+              const np = newParams[i];
+              if (np.dotDotDotToken) {
+                if (op.dotDotDotToken) {
+                  if (!paramTypeCompatible(op, np, oldSf, newSf, oldAlias, newAlias)) {
+                    return false;
+                  }
+                }
+                break;
+              }
+              if (op.dotDotDotToken && !np.dotDotDotToken) return false;
+              if (!paramTypeCompatible(op, np, oldSf, newSf, oldAlias, newAlias)) {
+                return false;
+              }
+            } else {
+              const lastNew = newParams[newParams.length - 1];
+              if (!lastNew?.dotDotDotToken) return false;
+            }
+          }
+          for (let j = oldParams.length; j < newParams.length; j++) {
+            const np = newParams[j];
+            if (!np.questionToken && !np.initializer && !np.dotDotDotToken) {
+              return false;
+            }
+          }
+          if (oldSig.type) {
+            const oldRet = formatType(oldSig.type, oldSf, oldAlias);
+            const newRet = formatType(newSig.type, newSf, newAlias);
+            if (oldRet !== newRet && oldRet !== 'void') {
+              return false;
+            }
+          }
+          return true;
+        }
+
+        function sigSummary(sig, sf, aliasMap) {
+          const params = (sig.parameters ?? [])
+            .map((p) => {
+              const rest = p.dotDotDotToken ? '...' : '';
+              const opt = p.questionToken ? '?' : '';
+              return `${rest}${opt}:${formatType(p.type, sf, aliasMap)}`;
+            })
+            .join(', ');
+          const ret = sig.type ? `: ${formatType(sig.type, sf, aliasMap)}` : '';
+          return `(${params})${ret}`;
+        }
+
+        function collectMembers(memberList, sf, aliasMap, isClass) {
+          const props = new Map();
+          const methods = new Map();
+          const ctors = [];
+          for (const m of memberList) {
+            if (
+              hasMod(m, ts.SyntaxKind.PrivateKeyword) ||
+              hasMod(m, ts.SyntaxKind.ProtectedKeyword)
+            ) {
+              continue;
+            }
+            if (ts.isConstructorDeclaration(m)) {
+              ctors.push(m);
+              continue;
+            }
+            if (ts.isPropertySignature(m) || ts.isPropertyDeclaration(m)) {
+              const name = propName(m.name, sf);
+              if (!name) continue;
+              const key = `${hasMod(m, ts.SyntaxKind.StaticKeyword) ? 'static ' : ''}${name}`;
+              props.set(key, {
+                optional: Boolean(m.questionToken),
+                readonly: hasMod(m, ts.SyntaxKind.ReadonlyKeyword),
+                isAbstract: hasMod(m, ts.SyntaxKind.AbstractKeyword),
+                typeNode: m.type,
+              });
+            } else if (ts.isGetAccessorDeclaration(m)) {
+              const name = propName(m.name, sf);
+              if (!name) continue;
+              const key = `${hasMod(m, ts.SyntaxKind.StaticKeyword) ? 'static ' : ''}${name}`;
+              const prev = props.get(key);
+              props.set(key, {
+                optional: false,
+                readonly: prev ? prev.readonly : true,
+                isAbstract: hasMod(m, ts.SyntaxKind.AbstractKeyword),
+                typeNode: m.type ?? prev?.typeNode,
+              });
+            } else if (ts.isSetAccessorDeclaration(m)) {
+              const name = propName(m.name, sf);
+              if (!name) continue;
+              const key = `${hasMod(m, ts.SyntaxKind.StaticKeyword) ? 'static ' : ''}${name}`;
+              const prev = props.get(key);
+              props.set(key, {
+                optional: false,
+                readonly: false,
+                isAbstract: hasMod(m, ts.SyntaxKind.AbstractKeyword),
+                typeNode: prev?.typeNode ?? m.parameters?.[0]?.type,
+              });
+            } else if (ts.isMethodSignature(m) || ts.isMethodDeclaration(m)) {
+              const name = propName(m.name, sf);
+              if (!name) continue;
+              const key = `${hasMod(m, ts.SyntaxKind.StaticKeyword) ? 'static ' : ''}${name}`;
+              const list = methods.get(key) ?? [];
+              list.push(m);
+              methods.set(key, list);
+            }
+          }
+          return { props, methods, ctors, isClass };
+        }
+
+        function unwrapOptionalTypeLiteral(node, isOptional) {
+          const cur = unwrapParens(node);
+          if (!cur) return null;
+          if (ts.isTypeLiteralNode(cur)) return cur;
+          if (isOptional && ts.isUnionTypeNode(cur)) {
+            const nonUndef = flattenUnion(cur).filter(
+              (t) => t.kind !== ts.SyntaxKind.UndefinedKeyword,
+            );
+            if (nonUndef.length === 1 && ts.isTypeLiteralNode(nonUndef[0])) {
+              return nonUndef[0];
+            }
+          }
+          return null;
+        }
+
+        function compareMembers(label, oldM, newM, oldSf, newSf, oldAlias, newAlias, issues) {
+          for (const [k, op] of oldM.props) {
+            const np = newM.props.get(k);
+            if (!np) {
+              issues.push(`Removed property ${label}.${k}`);
+              continue;
+            }
+            if (op.optional && !np.optional) {
+              issues.push(`Property ${label}.${k} became required`);
+            } else if (!op.optional && np.optional) {
+              issues.push(`Property ${label}.${k} became optional`);
+            }
+            if (!op.readonly && np.readonly) {
+              issues.push(`Property ${label}.${k} became readonly`);
+            }
+            const oNode = unwrapOptionalTypeLiteral(op.typeNode, op.optional);
+            const nNode = unwrapOptionalTypeLiteral(np.typeNode, np.optional);
+            if (oNode && nNode) {
+              compareMembers(
+                `${label}.${k}`,
+                collectMembers(oNode.members, oldSf, oldAlias, false),
+                collectMembers(nNode.members, newSf, newAlias, false),
+                oldSf,
+                newSf,
+                oldAlias,
+                newAlias,
+                issues,
+              );
+            } else {
+              const oldT = normOptionalType(op.typeNode, op.optional, oldSf, oldAlias);
+              const newT = normOptionalType(np.typeNode, np.optional, newSf, newAlias);
+              if (oldT !== newT) {
+                issues.push(`Property ${label}.${k} changed type: ${oldT} -> ${newT}`);
+              }
+            }
+          }
+          for (const [k, np] of newM.props) {
+            if (!oldM.props.has(k)) {
+              if (!newM.isClass && !np.optional) {
+                issues.push(`Added required property ${label}.${k}`);
+              } else if (newM.isClass && np.isAbstract) {
+                issues.push(`Added abstract property ${label}.${k}`);
+              }
+            }
+          }
+          for (const [k, oldSigs] of oldM.methods) {
+            const newSigs = newM.methods.get(k);
+            if (!newSigs) {
+              issues.push(`Removed method ${label}.${k}`);
+              continue;
+            }
+            for (const os of oldSigs) {
+              if (!newSigs.some((ns) => sigCompatible(os, ns, oldSf, newSf, oldAlias, newAlias))) {
+                issues.push(
+                  `Incompatible method signature ${label}.${k}${sigSummary(os, oldSf, oldAlias)}`,
+                );
+              }
+            }
+          }
+          for (const [k, newSigs] of newM.methods) {
+            if (!oldM.methods.has(k)) {
+              if (!newM.isClass && newSigs.every((s) => !s.questionToken)) {
+                issues.push(`Added required method ${label}.${k}`);
+              } else if (newM.isClass && newSigs.some((s) => hasMod(s, ts.SyntaxKind.AbstractKeyword))) {
+                issues.push(`Added abstract method ${label}.${k}`);
+              }
+            }
+          }
+          if (oldM.isClass && oldM.ctors.length > 0) {
+            for (const oc of oldM.ctors) {
+              if (
+                newM.ctors.length === 0 &&
+                (oc.parameters ?? []).every((p) => p.questionToken || p.dotDotDotToken)
+              ) {
+                continue;
+              }
+              if (!newM.ctors.some((nc) => sigCompatible(oc, nc, oldSf, newSf, oldAlias, newAlias))) {
+                issues.push(
+                  `Incompatible constructor signature ${label}.constructor${sigSummary(oc, oldSf, oldAlias)}`,
+                );
+              }
+            }
+          }
+        }
+
+        function extractDecls(sf) {
+          const aliasMap = new Map();
+          for (const stmt of sf.statements) {
+            if (
+              ts.isExportDeclaration(stmt) &&
+              stmt.exportClause &&
+              ts.isNamedExports(stmt.exportClause)
+            ) {
+              for (const spec of stmt.exportClause.elements) {
+                if (spec.propertyName) {
+                  aliasMap.set(spec.propertyName.text, spec.name.text);
+                }
+              }
+            }
+          }
+
+          const decls = {
+            interfaces: new Map(),
+            classes: new Map(),
+            enums: new Map(),
+            types: new Map(),
+            functions: new Map(),
+            variables: new Map(),
+            aliasMap,
+          };
+
+          function visitStatements(stmts, prefix) {
+            for (const stmt of stmts) {
+              if (ts.isInterfaceDeclaration(stmt)) {
+                const raw = stmt.name.text;
+                const name = prefix ? `${prefix}.${raw}` : aliasMap.get(raw) ?? raw;
+                const entry = decls.interfaces.get(name) ?? { members: [], heritage: new Set() };
+                entry.members.push(...stmt.members);
+                for (const hc of stmt.heritageClauses ?? []) {
+                  for (const t of hc.types) {
+                    entry.heritage.add(formatType(t, sf, aliasMap));
+                  }
+                }
+                decls.interfaces.set(name, entry);
+              } else if (ts.isClassDeclaration(stmt) && stmt.name) {
+                const raw = stmt.name.text;
+                const name = prefix ? `${prefix}.${raw}` : aliasMap.get(raw) ?? raw;
+                const heritage = new Set();
+                for (const hc of stmt.heritageClauses ?? []) {
+                  for (const t of hc.types) {
+                    heritage.add(formatType(t, sf, aliasMap));
+                  }
+                }
+                decls.classes.set(name, {
+                  members: [...stmt.members],
+                  heritage,
+                  isAbstract: hasMod(stmt, ts.SyntaxKind.AbstractKeyword),
+                });
+              } else if (ts.isEnumDeclaration(stmt)) {
+                const raw = stmt.name.text;
+                const name = prefix ? `${prefix}.${raw}` : aliasMap.get(raw) ?? raw;
+                const members = new Map();
+                for (const m of stmt.members) {
+                  const mName = propName(m.name, sf);
+                  if (!mName) continue;
+                  const val = m.initializer
+                    ? printer
+                        .printNode(ts.EmitHint.Unspecified, m.initializer, sf)
+                        .replace(/\s+/g, ' ')
+                        .trim()
+                    : '';
+                  members.set(mName, val);
+                }
+                decls.enums.set(name, members);
+              } else if (ts.isTypeAliasDeclaration(stmt)) {
+                const raw = stmt.name.text;
+                const name = prefix ? `${prefix}.${raw}` : aliasMap.get(raw) ?? raw;
+                decls.types.set(name, stmt.type);
+              } else if (ts.isFunctionDeclaration(stmt) && stmt.name) {
+                const raw = stmt.name.text;
+                const name = prefix ? `${prefix}.${raw}` : aliasMap.get(raw) ?? raw;
+                const list = decls.functions.get(name) ?? [];
+                list.push(stmt);
+                decls.functions.set(name, list);
+              } else if (ts.isVariableStatement(stmt)) {
+                for (const d of stmt.declarationList.declarations) {
+                  if (!ts.isIdentifier(d.name)) continue;
+                  const raw = d.name.text;
+                  const name = prefix ? `${prefix}.${raw}` : aliasMap.get(raw) ?? raw;
+                  decls.variables.set(name, d.type);
+                }
+              } else if (ts.isModuleDeclaration(stmt) && stmt.body) {
+                let cur = stmt;
+                const parts = [cur.name.text];
+                while (cur.body && ts.isModuleDeclaration(cur.body)) {
+                  cur = cur.body;
+                  parts.push(cur.name.text);
+                }
+                if (cur.body && ts.isModuleBlock(cur.body)) {
+                  const modPath = parts.join('.');
+                  const nextPrefix = prefix
+                    ? `${prefix}.${modPath}`
+                    : aliasMap.get(modPath) ?? modPath;
+                  visitStatements(cur.body.statements, nextPrefix);
+                }
+              }
+            }
+          }
+
+          visitStatements(sf.statements, '');
+          return decls;
+        }
+
+        function compareDts(entryName, oldPath, newPath) {
+          const issues = [];
+          const oldExists = fs.existsSync(oldPath);
+          const newExists = fs.existsSync(newPath);
+          if (!oldExists) return issues;
+          if (!newExists) {
+            issues.push(`Removed entrypoint declaration file ${entryName}`);
+            return issues;
+          }
+          const oldSf = ts.createSourceFile(
+            oldPath,
+            fs.readFileSync(oldPath, 'utf8'),
+            ts.ScriptTarget.Latest,
+            true,
+          );
+          const newSf = ts.createSourceFile(
+            newPath,
+            fs.readFileSync(newPath, 'utf8'),
+            ts.ScriptTarget.Latest,
+            true,
+          );
+          const oldD = extractDecls(oldSf);
+          const newD = extractDecls(newSf);
+
+          for (const [name, oldIface] of oldD.interfaces) {
+            const newIface = newD.interfaces.get(name);
+            if (!newIface) {
+              issues.push(`Removed interface ${name}`);
+              continue;
+            }
+            compareMembers(
+              name,
+              collectMembers(oldIface.members, oldSf, oldD.aliasMap, false),
+              collectMembers(newIface.members, newSf, newD.aliasMap, false),
+              oldSf,
+              newSf,
+              oldD.aliasMap,
+              newD.aliasMap,
+              issues,
+            );
+          }
+
+          for (const [name, oldCls] of oldD.classes) {
+            const newCls = newD.classes.get(name);
+            if (!newCls) {
+              issues.push(`Removed class ${name}`);
+              continue;
+            }
+            if (!oldCls.isAbstract && newCls.isAbstract) {
+              issues.push(`Class ${name} became abstract`);
+            }
+            for (const h of oldCls.heritage) {
+              if (!newCls.heritage.has(h)) {
+                issues.push(`Class ${name} removed base/interface ${h}`);
+              }
+            }
+            compareMembers(
+              name,
+              collectMembers(oldCls.members, oldSf, oldD.aliasMap, true),
+              collectMembers(newCls.members, newSf, newD.aliasMap, true),
+              oldSf,
+              newSf,
+              oldD.aliasMap,
+              newD.aliasMap,
+              issues,
+            );
+          }
+
+          for (const [name, oldEnum] of oldD.enums) {
+            const newEnum = newD.enums.get(name);
+            if (!newEnum) {
+              issues.push(`Removed enum ${name}`);
+              continue;
+            }
+            for (const [mName, oldVal] of oldEnum) {
+              if (!newEnum.has(mName)) {
+                issues.push(`Removed enum member ${name}.${mName}`);
+              } else if (newEnum.get(mName) !== oldVal) {
+                issues.push(
+                  `Enum member ${name}.${mName} changed value: ${oldVal} -> ${newEnum.get(mName)}`,
+                );
+              }
+            }
+          }
+
+          for (const [name, oldType] of oldD.types) {
+            const newType = newD.types.get(name);
+            if (!newType) {
+              issues.push(`Removed type alias ${name}`);
+              continue;
+            }
+            const oNode = unwrapParens(oldType);
+            const nNode = unwrapParens(newType);
+            if (ts.isTypeLiteralNode(oNode) && ts.isTypeLiteralNode(nNode)) {
+              compareMembers(
+                name,
+                collectMembers(oNode.members, oldSf, oldD.aliasMap, false),
+                collectMembers(nNode.members, newSf, newD.aliasMap, false),
+                oldSf,
+                newSf,
+                oldD.aliasMap,
+                newD.aliasMap,
+                issues,
+              );
+            } else if (ts.isUnionTypeNode(oNode) || ts.isUnionTypeNode(nNode)) {
+              const oldArms = flattenUnion(oNode).map((t) => formatType(t, oldSf, oldD.aliasMap));
+              const newArmSet = new Set(
+                flattenUnion(nNode).map((t) => formatType(t, newSf, newD.aliasMap)),
+              );
+              for (const arm of oldArms) {
+                if (!newArmSet.has(arm)) {
+                  issues.push(`Removed union member from type ${name}: ${arm}`);
+                }
+              }
+            } else {
+              const oldT = formatType(oNode, oldSf, oldD.aliasMap);
+              const newT = formatType(nNode, newSf, newD.aliasMap);
+              if (oldT !== newT) {
+                issues.push(`Type alias ${name} changed: ${oldT} -> ${newT}`);
+              }
+            }
+          }
+
+          for (const [name, oldFns] of oldD.functions) {
+            const newFns = newD.functions.get(name);
+            if (!newFns) {
+              issues.push(`Removed function ${name}`);
+              continue;
+            }
+            for (const ofn of oldFns) {
+              if (!newFns.some((nfn) => sigCompatible(ofn, nfn, oldSf, newSf, oldD.aliasMap, newD.aliasMap))) {
+                issues.push(
+                  `Incompatible function signature ${name}${sigSummary(ofn, oldSf, oldD.aliasMap)}`,
+                );
+              }
+            }
+          }
+
+          for (const [name, oldVarType] of oldD.variables) {
+            if (!newD.variables.has(name)) {
+              issues.push(`Removed export ${name}`);
+              continue;
+            }
+            const oldT = formatType(oldVarType, oldSf, oldD.aliasMap);
+            const newT = formatType(newD.variables.get(name), newSf, newD.aliasMap);
+            if (oldT !== newT) {
+              issues.push(`Export ${name} changed type: ${oldT} -> ${newT}`);
+            }
+          }
+
+          return issues;
+        }
+
+        const allIssues = [];
+        for (const ep of entrypoints) {
+          const epIssues = compareDts(ep, path.join(oldDir, ep), path.join(newDir, ep));
+          for (const issue of epIssues) {
+            allIssues.push(`[${ep}] ${issue}`);
+          }
+        }
+        if (allIssues.length > 0) {
+          console.log(allIssues.join('\n'));
+          process.exit(3);
+        }
+        EOF
+        ast_rc=$?
+        set -e
+
+        if [ "$ast_rc" -ne 0 ] && [ "$ast_rc" -ne 3 ]; then
+          echo "::error::TypeScript declaration compatibility check failed unexpectedly with exit code $ast_rc."
+          exit "$ast_rc"
+        fi
+
+        echo "" > /tmp/api-diff-body.md
         has_changes=false
         warning_count=0
+
+        if [ "$ast_rc" -eq 3 ] && [ -s /tmp/ts-breaking.txt ]; then
+          has_changes=true
+          warning_count=$(wc -l < /tmp/ts-breaking.txt | xargs)
+          echo "=== Breaking TypeScript API changes detected ($warning_count) ==="
+          cat /tmp/ts-breaking.txt
+          echo "<details open><summary><b>⚠️ Breaking Declaration Changes ($warning_count)</b></summary>" >> /tmp/api-diff-body.md
+          echo "" >> /tmp/api-diff-body.md
+          echo "\`\`\`text" >> /tmp/api-diff-body.md
+          cat /tmp/ts-breaking.txt >> /tmp/api-diff-body.md
+          echo "\`\`\`" >> /tmp/api-diff-body.md
+          echo "</details>" >> /tmp/api-diff-body.md
+          echo "" >> /tmp/api-diff-body.md
+        fi
 
         for file in genai.api.md genai-node.api.md genai-web.api.md genai-tokenizer-node.api.md genai-vertex-internal.api.md; do
           old_file="/tmp/old-reports/$file"
           new_file="/tmp/new-reports/$file"
 
+          diff_output=""
           if [ -f "$new_file" ]; then
             if [ -f "$old_file" ]; then
               diff_output=$(diff -u "$old_file" "$new_file" || true)
             else
-              # File is new, output the entire file content as addition
               diff_output=$(diff -u /dev/null "$new_file" || true)
             fi
+          elif [ -f "$old_file" ]; then
+            diff_output=$(diff -u "$old_file" /dev/null || true)
+          fi
 
-            if [ -n "$diff_output" ]; then
-              has_changes=true
-              
-              # Count potential breaking changes (non-comment, non-empty, non-brace deleted lines)
-              breaking_lines=$(echo "$diff_output" | grep -E "^-[[:space:]]*[^-\/\*\}[:space:]]" | grep -vE "^---" || true)
-              if [ -n "$breaking_lines" ]; then
-                line_count=$(echo "$breaking_lines" | wc -l | xargs)
-                warning_count=$((warning_count + line_count))
-              fi
-
-              echo "<details><summary><b>📄 $file</b></summary>" >> /tmp/api-diff-body.md
-              echo "" >> /tmp/api-diff-body.md
-              echo "\`\`\`diff" >> /tmp/api-diff-body.md
-              # Strip the first two lines of diff header
-              echo "$diff_output" | tail -n +3 >> /tmp/api-diff-body.md
-              echo "\`\`\`" >> /tmp/api-diff-body.md
-              echo "</details>" >> /tmp/api-diff-body.md
-              echo "" >> /tmp/api-diff-body.md
-            fi
+          if [ -n "$diff_output" ]; then
+            has_changes=true
+            echo "<details><summary><b>📄 $file</b></summary>" >> /tmp/api-diff-body.md
+            echo "" >> /tmp/api-diff-body.md
+            echo "\`\`\`diff" >> /tmp/api-diff-body.md
+            # Strip the first two lines of diff header
+            printf '%s\n' "$diff_output" | tail -n +3 >> /tmp/api-diff-body.md
+            echo "\`\`\`" >> /tmp/api-diff-body.md
+            echo "</details>" >> /tmp/api-diff-body.md
+            echo "" >> /tmp/api-diff-body.md
           fi
         done
 
@@ -104,25 +768,40 @@ jobs:
           echo "No public API changes detected." >> /tmp/api-diff.md
         else
           if [ "$warning_count" -gt 0 ]; then
-            echo "⚠️ **Potential Breaking Changes**: $warning_count signature removal(s) or modification(s) detected. Please review carefully!" >> /tmp/api-diff.md
+            echo "⚠️ **Breaking Changes Detected**: $warning_count incompatible declaration change(s) detected across rolled-up \`.d.ts\` entrypoints. Please review carefully!" >> /tmp/api-diff.md
           else
-            echo "✅ No breaking changes detected (only additions or comment updates)." >> /tmp/api-diff.md
+            echo "✅ No breaking changes detected (only additive or compatible updates)." >> /tmp/api-diff.md
           fi
           echo "" >> /tmp/api-diff.md
           cat /tmp/api-diff-body.md >> /tmp/api-diff.md
         fi
 
-        # Post or update the comment on the PR using gh CLI
-        cd pr-branch
-        
-        # Check if we already posted a comment to avoid duplicates
-        existing_comment_id=$(gh api repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments --jq '.[] | select(.body | startswith("### 📊 Public API Changes")) | .id' | head -n 1)
+        # Post or update the comment on release-please PRs or PRs with API changes (best effort on same-repo PRs)
+        if [ "$IS_SAME_REPO" = "true" ] && { [[ "$PR_HEAD_REF" == release-please--* ]] || [ "$has_changes" = true ]; }; then
+          cd pr-branch
+          existing_comment_id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --jq '.[] | select(.body | startswith("### 📊 Public API Changes")) | .id' | head -n 1 || true)
+          if [ -n "$existing_comment_id" ]; then
+            echo "Updating existing comment $existing_comment_id"
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/$existing_comment_id" -F body=@/tmp/api-diff.md || true
+          else
+            echo "Creating new comment"
+            gh pr comment "$PR_NUMBER" --body-file /tmp/api-diff.md || true
+          fi
+        fi
 
-        if [ -n "$existing_comment_id" ]; then
-          echo "Updating existing comment $existing_comment_id"
-          # Wait, gh CLI doesn't have a direct "comment edit" command easily, but we can do it via API
-          gh api -X PATCH repos/${{ github.repository }}/issues/comments/$existing_comment_id -F body=@/tmp/api-diff.md
-        else
-          echo "Creating new comment"
-          gh pr comment ${{ github.event.pull_request.number }} --body-file /tmp/api-diff.md
+        if [ "$warning_count" -gt 0 ]; then
+          PR_COMMIT_MSG=$(git -C "$GITHUB_WORKSPACE/pr-branch" log -1 --format=%B HEAD^2 2>/dev/null || true)
+          PR_COMMIT_SUBJECT=$(printf '%s\n' "$PR_COMMIT_MSG" | head -n 1)
+          if [ "$HAS_BREAKING_LABEL" = "true" ] || \
+             { [ "$IS_SAME_REPO" = "true" ] && { \
+               printf '%s\n' "$PR_TITLE" | grep -qE '^[a-z]+(\([^)]+\))?!:' || \
+               printf '%s\n' "$PR_BODY" | grep -qE '^[[:space:]]*(BREAKING[ -]CHANGE|ALLOW_BREAKING_API):[[:space:]]*[^[:space:]]' || \
+               printf '%s\n' "$PR_COMMIT_SUBJECT" | grep -qE '^[a-z]+(\([^)]+\))?!:' || \
+               printf '%s\n' "$PR_COMMIT_MSG" | grep -qE '^[[:space:]]*(BREAKING[ -]CHANGE|ALLOW_BREAKING_API):[[:space:]]*[^[:space:]]'; \
+             }; }; then
+            echo "Breaking TypeScript API changes explicitly allowed via PR label or same-repo breaking-change marker."
+            exit 0
+          fi
+          echo "::error::Breaking TypeScript API changes detected ($warning_count incompatible declaration change(s)). Fix the breaking change, or explicitly opt in with the 'breaking change allowed' label (same-repo/Copybara PRs may also use feat!: / BREAKING CHANGE: / ALLOW_BREAKING_API: <reason>)."
+          exit 1
         fi
