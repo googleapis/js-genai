@@ -12,6 +12,7 @@
 
 import { FileCitation } from "./file-citation.js";
 import { PlaceCitation } from "./place-citation.js";
+import { RecitationCitation } from "./recitation-citation.js";
 import { SpeechAnnotation } from "./speech-annotation.js";
 import { URLCitation } from "./url-citation.js";
 import { WordInfo } from "./word-info.js";
@@ -22,6 +23,7 @@ import { WordInfo } from "./word-info.js";
 export type Annotation =
   | FileCitation
   | PlaceCitation
+  | RecitationCitation
   | SpeechAnnotation
   | URLCitation
   | WordInfo;
