@@ -50,18 +50,18 @@ export enum SpreadsheetMetadataContentLayer {
   VISUAL = 'VISUAL',
 }
 
-/** How the model processes this part's media for understanding. Only meaningful for video parts (`inline_data` or `file_data` with video mime). Non-video parts ignore this field. */
+/** The strategy used by the model to process this part's media. This field is only meaningful for video parts (`inline_data` or `file_data` with a video MIME type). Non-video parts ignore this field. */
 export enum MediaProcessing {
   /**
-   * Defaults to model-specific processing.
+   * Default value. The model uses its specific default processing strategy.
    */
   MEDIA_PROCESSING_UNSPECIFIED = 'MEDIA_PROCESSING_UNSPECIFIED',
   /**
-   * Fixed-rate frame extraction. All frames placed in context.
+   * Fixed-rate frame extraction. The model extracts frames at a fixed rate and places all of them into the context.
    */
   STATIC = 'STATIC',
   /**
-   * Model-driven dynamic navigation. Recommended for most use cases.
+   * Model-driven dynamic navigation. The model dynamically navigates the media. This is recommended for most use cases.
    */
   AGENTIC = 'AGENTIC',
 }
@@ -2282,7 +2282,7 @@ export class FunctionResponsePart {
   fileData?: FunctionResponseFileData;
   /** Inline media bytes. */
   inlineData?: FunctionResponseBlob;
-  /** Optional. Processes this part's media for understanding. Only meaningful for video parts (`inline_data` or `file_data` with video mime). Non-video parts ignore this field. */
+  /** Optional. The strategy used by the model to process this part's media. This field is only meaningful for video parts (`inline_data` or `file_data` with a video MIME type). Non-video parts ignore this field. */
   mediaProcessing?: MediaProcessing;
   /** Media resolution for the input media. */
   mediaResolution?: PartMediaResolution;
@@ -2393,7 +2393,7 @@ export declare interface Part {
   videoMetadata?: VideoMetadata;
   /** Custom metadata associated with the Part. Agents using genai.Part as content representation may need to keep track of the additional information. For example it can be name of a file/source from which the Part originates or a way to multiplex multiple Part streams. This field is not supported in Vertex AI. */
   partMetadata?: Record<string, unknown>;
-  /** Optional. How the model processes this part's media for understanding. Only meaningful for video parts (`inline_data` or `file_data` with video mime). Non-video parts ignore this field. */
+  /** Optional. The strategy used by the model to process this part's media. This field is only meaningful for video parts (`inline_data` or `file_data` with a video MIME type). Non-video parts ignore this field. */
   mediaProcessing?: MediaProcessing;
   /** Extra metadata associated with the part for speech synthesis, such
       as speaker and style. Only valid when `Part.data` is set to `text`. */
