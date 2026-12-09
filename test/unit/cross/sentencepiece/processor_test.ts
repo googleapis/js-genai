@@ -9,6 +9,7 @@
  * Translated from https://github.com/eliben/go-sentencepiece/blob/main/processor_test.go
  */
 
+import {PrefixMatcher} from '../../../../src/cross/sentencepiece/_prefix_matcher.js';
 import {
   SentencePieceProcessor,
   Token,
@@ -144,7 +145,7 @@ describe('SentencePieceProcessor', () => {
       {text: '▁▁', wantLen: 2, wantFound: true},
       {text: '▁▁▁▁▁▁', wantLen: 6, wantFound: true},
       {text: 'bob', wantLen: 1, wantFound: false},
-      {text: '🤨', wantLen: 1, wantFound: false},
+      {text: '🤨', wantLen: 2, wantFound: false},
       {text: 'สวัสดี', wantLen: 1, wantFound: false},
     ];
 
@@ -282,6 +283,33 @@ describe('SentencePieceProcessor', () => {
       expect(info.endOfSentenceID).toBe(wantEOS);
       expect(info.padID).toBe(wantPAD);
       expect(info.unknownID).toBe(wantUNK);
+    });
+  });
+
+  describe('supplementary-plane Unicode handling', () => {
+    let proc: SentencePieceProcessor;
+
+    beforeAll(async () => {
+      proc = await createProcessor();
+    });
+
+    it('should not split out-of-vocabulary surrogate pairs into separate UTF-16 halves', () => {
+      const inputs = ['𠮷野家', '叱𠮟'];
+      for (const input of inputs) {
+        const tokens = proc.encode(input);
+        expect(proc.decodeTokens(tokens)).toBe(input);
+        // No token should be a lone surrogate or the U+FFFD replacement bytes
+        for (const token of tokens) {
+          expect(token.text).not.toContain('\uFFFD');
+        }
+      }
+    });
+
+    it('should return UTF-16 code unit length from PrefixMatcher.findPrefixLen', () => {
+      const matcher = new PrefixMatcher(['𠮷a', '😀']);
+      expect(matcher.findPrefixLen('𠮷ab')).toBe(3);
+      expect(matcher.findPrefixLen('😀xyz')).toBe(2);
+      expect(matcher.findPrefixLen('plain')).toBe(0);
     });
   });
 });

@@ -380,9 +380,10 @@ export class SentencePieceProcessor {
       return [prefixLen, true];
     }
 
-    // Return character length (1), not byte length
-    // This matches the Java implementation where i++ advances by 1 character
-    return [1, false];
+    // Advance by one Unicode code point (1 or 2 UTF-16 code units) so surrogate pairs stay intact
+    const cp = text.codePointAt(0);
+    const charLen = cp !== undefined && cp > 0xffff ? 2 : 1;
+    return [charLen, false];
   }
 
   private symbolToID(symbol: string): number {
