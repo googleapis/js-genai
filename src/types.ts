@@ -1498,6 +1498,21 @@ export enum ImageTask {
   SVG_LAYERING = 'SVG_LAYERING',
 }
 
+/** Request-level prefix caching mode.
+
+Omitting `cache_control` applies the project or platform default. This enum is
+not supported in Gemini platform. */
+export enum RequestCacheControlMode {
+  /**
+   * Unspecified caching mode. Set `mode` explicitly when `cache_control` is provided on the request.
+   */
+  MODE_UNSPECIFIED = 'MODE_UNSPECIFIED',
+  /**
+   * Disables all cache writes for this request while still allowing cached-read lookups.
+   */
+  OFF = 'OFF',
+}
+
 /** Enum representing the Gemini platform embedding API to use. */
 export enum EmbeddingApiType {
   /**
@@ -3246,6 +3261,14 @@ export declare interface GenerationOutputConfig {
   outputUriPrefix?: string;
 }
 
+/** Request-level prefix caching controls.
+
+This data type is not supported in Gemini platform. */
+export declare interface RequestCacheControl {
+  /** Required. Request-level prefix caching mode. Omitting `cache_control` applies the project or platform default. */
+  mode?: RequestCacheControlMode;
+}
+
 /** The configuration for automated routing. When automated routing is specified, the routing will be determined by the pretrained routing model and customer provided model routing preference. This data type is not supported in Gemini API. */
 export declare interface GenerationConfigRoutingConfigAutoRoutingMode {
   /** The model routing preference. */
@@ -3542,6 +3565,11 @@ export declare interface GenerateContentConfig {
       supported in Gemini platform.
        */
   store?: boolean;
+  /** Request-level prefix caching controls. When omitted, the project or
+      platform default applies. Cannot be combined with `cached_content` unless
+      `mode` is `OFF`. This field is not supported in Gemini platform.
+       */
+  cacheControl?: RequestCacheControl;
 }
 
 /** Config for models.generate_content parameters. */
