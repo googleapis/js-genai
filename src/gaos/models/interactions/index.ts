@@ -134,6 +134,7 @@ export * from "./rag-retrieval-config.js";
 export * from "./rag-store-config.js";
 export * from "./rank-service.js";
 export * from "./ranking.js";
+export * from "./request-cache-control.js";
 export * from "./response-format.js";
 export * from "./response-modality.js";
 export * from "./retrieval-call-arguments.js";

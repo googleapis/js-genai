@@ -22,6 +22,7 @@ import { GenerationConfig } from "./generation-config.js";
 import { ImageContent } from "./image-content.js";
 import { InteractionsInput } from "./interactions-input.js";
 import { Model } from "./model.js";
+import { RequestCacheControl } from "./request-cache-control.js";
 import { ResponseFormat } from "./response-format.js";
 import { ResponseModality } from "./response-modality.js";
 import { SafetySetting } from "./safety-setting.js";
@@ -40,6 +41,19 @@ export type InteractionAgentConfig =
   | CodeMenderAgentConfig
   | DeepResearchAgentConfig
   | DynamicAgentConfig;
+
+export type InteractionCacheControlEnum = "off" | (string & {});
+
+/**
+ * Input only. Request-level prefix caching controls for this turn. When omitted, the
+ *
+ * @remarks
+ * project or platform default applies. Not stored or inherited across
+ * `previous_interaction_id` turns.
+ */
+export type InteractionCacheControl =
+  | RequestCacheControl
+  | InteractionCacheControlEnum;
 
 /**
  * The environment configuration for the interaction. Can be an object
@@ -91,6 +105,14 @@ export type Interaction = {
     | DeepResearchAgentConfig
     | DynamicAgentConfig
     | undefined;
+  /**
+   * Input only. Request-level prefix caching controls for this turn. When omitted, the
+   *
+   * @remarks
+   * project or platform default applies. Not stored or inherited across
+   * `previous_interaction_id` turns.
+   */
+  cache_control?: RequestCacheControl | InteractionCacheControlEnum | undefined;
   /**
    * The name of the cached content used as context to serve the prediction. Note: only used in explicit caching, where users can have control over caching (e.g. what content to cache) and enjoy guaranteed cost savings. Format: cachedContents/{cachedContent}
    *

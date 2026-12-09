@@ -14,12 +14,26 @@ import { Environment } from "./environment.js";
 import { GenerationConfig } from "./generation-config.js";
 import { InteractionsInput } from "./interactions-input.js";
 import { Model } from "./model.js";
+import { RequestCacheControl } from "./request-cache-control.js";
 import { ResponseFormat } from "./response-format.js";
 import { ResponseModality } from "./response-modality.js";
 import { SafetySetting } from "./safety-setting.js";
 import { ServiceTier } from "./service-tier.js";
 import { Tool } from "./tool.js";
 import { WebhookConfig } from "./webhook-config.js";
+
+export type ModelInteractionCacheControlEnum = "off";
+
+/**
+ * Input only. Request-level prefix caching controls for this turn. When omitted, the
+ *
+ * @remarks
+ * project or platform default applies. Not stored or inherited across
+ * `previous_interaction_id` turns.
+ */
+export type CreateModelInteractionCacheControl =
+  | RequestCacheControl
+  | ModelInteractionCacheControlEnum;
 
 /**
  * The environment configuration for the interaction. Can be an object
@@ -48,6 +62,17 @@ export type CreateModelInteraction = {
    * Input only. Whether to run the model interaction in the background.
    */
   background?: boolean | undefined;
+  /**
+   * Input only. Request-level prefix caching controls for this turn. When omitted, the
+   *
+   * @remarks
+   * project or platform default applies. Not stored or inherited across
+   * `previous_interaction_id` turns.
+   */
+  cache_control?:
+    | RequestCacheControl
+    | ModelInteractionCacheControlEnum
+    | undefined;
   /**
    * The name of the cached content used as context to serve the prediction. Note: only used in explicit caching, where users can have control over caching (e.g. what content to cache) and enjoy guaranteed cost savings. Format: cachedContents/{cachedContent}
    *
