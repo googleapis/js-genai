@@ -1418,6 +1418,11 @@ export function generateContentConfigToMldev(
     common.setValueByPath(parentObject, ['store'], fromStore);
   }
 
+  const fromCacheControl = common.getValueByPath(fromObject, ['cacheControl']);
+  if (parentObject !== undefined && fromCacheControl != null) {
+    common.setValueByPath(parentObject, ['cacheControl'], fromCacheControl);
+  }
+
   return toObject;
 }
 

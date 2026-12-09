@@ -11,6 +11,7 @@
  */
 
 import type { AgentConfig as AgentConfig$Import } from "./models/agents/agent-config.js";
+import type { AgentEnvironment as AgentEnvironment$Import } from "./models/agents/agent-environment.js";
 import type { AgentListResponse as AgentListResponse$Import } from "./models/agents/agent-list-response.js";
 import type { AgentTemplateCreateParams as AgentTemplateCreateParams$Import } from "./models/agents/agent-template-create-params.js";
 import type { AgentTemplateListResponse as AgentTemplateListResponse$Import } from "./models/agents/agent-template-list-response.js";
@@ -154,6 +155,7 @@ import type { ProcessingCallDelta as ProcessingCallDelta$Import } from "./models
 import type { ProcessingCallStep as ProcessingCallStep$Import } from "./models/interactions/processing-call-step.js";
 import type { ProcessingResultDelta as ProcessingResultDelta$Import } from "./models/interactions/processing-result-delta.js";
 import type { ProcessingResultStep as ProcessingResultStep$Import } from "./models/interactions/processing-result-step.js";
+import type { RequestCacheControl as RequestCacheControl$Import } from "./models/interactions/request-cache-control.js";
 import type { RetrievalCallArguments as RetrievalCallArguments$Import } from "./models/interactions/retrieval-call-arguments.js";
 import type { RetrievalCallDelta as RetrievalCallDelta$Import } from "./models/interactions/retrieval-call-delta.js";
 import type { RetrievalCallStep as RetrievalCallStep$Import } from "./models/interactions/retrieval-call-step.js";
@@ -299,6 +301,7 @@ type AgentConfig$ = AgentConfig$Import;
 type AgentCreateParams$ = CreateAgentParams$Import;
 type AgentDeleteParams$ = DeleteAgentParams$Import;
 type AgentDeleteResponse$ = Empty$Import;
+type AgentEnvironment$ = AgentEnvironment$Import;
 type AgentGetParams$ = GetAgentParams$Import;
 type AgentListParams$ = ListAgentsParams$Import;
 type AgentListResponse$ = AgentListResponse$Import;
@@ -500,6 +503,7 @@ type Place$2 = GoogleMapsResultPlaces$Import;
 type ReviewSnippet$2 = ReviewSnippet$Import;
 type Arguments$3 = GoogleSearchCallArguments$Import;
 type Result$2 = GoogleSearchResult$Import;
+type RequestCacheControl$ = RequestCacheControl$Import;
 type Status$ = Status$Import;
 type ReviewSnippet$3 = ReviewSnippet$Import;
 type Arguments$4 = RetrievalCallArguments$Import;
@@ -631,6 +635,7 @@ export type AgentConfig = AgentConfig$;
 export type AgentCreateParams = AgentCreateParams$;
 export type AgentDeleteParams = AgentDeleteParams$;
 export type AgentDeleteResponse = AgentDeleteResponse$;
+export type AgentEnvironment = AgentEnvironment$;
 export type AgentGetParams = AgentGetParams$;
 export type AgentListParams = AgentListParams$;
 export type AgentListResponse = AgentListResponse$;
@@ -815,6 +820,7 @@ export type PromptedVoice = PromptedVoice$;
 export type PromptFeedback = PromptFeedback$;
 export type Question = Question$;
 export type ReplicatedVoice = ReplicatedVoice$;
+export type RequestCacheControl = RequestCacheControl$;
 export type Result = Result$;
 export type Retrieval = Retrieval$;
 export type RetrievalCallArguments = RetrievalCallArguments$;
@@ -927,6 +933,7 @@ export declare namespace Agents {
   export type AgentCreateParams = AgentCreateParams$;
   export type AgentDeleteParams = AgentDeleteParams$;
   export type AgentDeleteResponse = AgentDeleteResponse$;
+  export type AgentEnvironment = AgentEnvironment$;
   export type AgentGetParams = AgentGetParams$;
   export type AgentListParams = AgentListParams$;
   export type AgentListResponse = AgentListResponse$;
@@ -1052,7 +1059,7 @@ export declare namespace Interactions {
   export type ImageResponseFormat = ImageResponseFormat$;
   export type ImageURLCitation = ImageURLCitation$;
   export type InputEvent = InputEvent$;
-  export type Interaction = Interaction$;
+  export interface Interaction extends Interaction$ {}
   export type InteractionAuthToken = InteractionAuthToken$;
   export type InteractionCancelledEvent = InteractionCancelledEvent$;
   export type InteractionCancelParams = InteractionCancelParams$;
@@ -1186,6 +1193,9 @@ export declare namespace Interactions {
   }
   export namespace GoogleSearchResultStep {
     export type Result = Result$2;
+  }
+  export namespace Interaction {
+    export type RequestCacheControl = RequestCacheControl$;
   }
   export namespace InteractionCreateParams {
     export type CreateAgentInteractionParams = CreateAgentInteractionParams$;

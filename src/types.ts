@@ -1498,6 +1498,21 @@ export enum ImageTask {
   SVG_LAYERING = 'SVG_LAYERING',
 }
 
+/** Request-level prefix caching mode.
+
+Omitting `cache_control` applies the project or platform default. This enum is
+not supported in Gemini platform. */
+export enum RequestCacheControlMode {
+  /**
+   * Unspecified caching mode. Set `mode` explicitly when `cache_control` is provided on the request.
+   */
+  MODE_UNSPECIFIED = 'MODE_UNSPECIFIED',
+  /**
+   * Disables all cache writes for this request while still allowing cached-read lookups.
+   */
+  OFF = 'OFF',
+}
+
 /** Enum representing the Gemini platform embedding API to use. */
 export enum EmbeddingApiType {
   /**
@@ -3246,6 +3261,14 @@ export declare interface GenerationOutputConfig {
   outputUriPrefix?: string;
 }
 
+/** Request-level prefix caching controls.
+
+This data type is not supported in Gemini platform. */
+export declare interface RequestCacheControl {
+  /** Required. Request-level prefix caching mode. Omitting `cache_control` applies the project or platform default. */
+  mode?: RequestCacheControlMode;
+}
+
 /** The configuration for automated routing. When automated routing is specified, the routing will be determined by the pretrained routing model and customer provided model routing preference. This data type is not supported in Gemini API. */
 export declare interface GenerationConfigRoutingConfigAutoRoutingMode {
   /** The model routing preference. */
@@ -3542,6 +3565,11 @@ export declare interface GenerateContentConfig {
       supported in Gemini platform.
        */
   store?: boolean;
+  /** Request-level prefix caching controls. When omitted, the project or
+      platform default applies. Cannot be combined with `cached_content` unless
+      `mode` is `OFF`. This field is not supported in Gemini platform.
+       */
+  cacheControl?: RequestCacheControl;
 }
 
 /** Config for models.generate_content parameters. */
@@ -8330,7 +8358,7 @@ export declare interface AutomaticActivityDetection {
   startOfSpeechSensitivity?: StartSensitivity;
   /** Determines how likely detected speech is ended. */
   endOfSpeechSensitivity?: EndSensitivity;
-  /** The required duration of detected speech before start-of-speech is committed. The lower this value the more sensitive the start-of-speech detection is and the shorter speech can be recognized. However, this also increases the probability of false positives. */
+  /** The duration of audio in milliseconds to include before speech is detected. This look-back ensures the model captures the full onset of speech, including the first syllable, which may start before voice activity detection triggers. A smaller value may cause the beginning of words to be clipped. */
   prefixPaddingMs?: number;
   /** The required duration of detected non-speech (e.g. silence) before end-of-speech is committed. The larger this value, the longer speech gaps can be without interrupting the user's activity but this will increase the model's latency. */
   silenceDurationMs?: number;
@@ -8710,6 +8738,8 @@ If included the server will send SessionResumptionUpdate messages. */
   /** Labels with user-defined metadata for the session. In Gemini
       platform, they are used for billing and reporting. */
   labels?: Record<string, string>;
+  /** Configures the exchange of history between the client and the server. */
+  historyConfig?: HistoryConfig;
 }
 
 /** Parameters for connecting to the live API. */

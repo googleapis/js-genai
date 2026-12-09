@@ -33,6 +33,7 @@ export type Model =
   | "nano-banana-pro-preview"
   | "gemini-3.1-flash-image"
   | "gemini-nano-banana-2.1"
+  | "gemini-nano-banana-3"
   | "gemini-3.1-flash-tts-preview"
   | "gemini-3.5-flash"
   | "gemini-3.6-flash"
