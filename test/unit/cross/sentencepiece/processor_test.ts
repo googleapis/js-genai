@@ -306,7 +306,7 @@ describe('SentencePieceProcessor', () => {
     });
 
     it('should return UTF-16 code unit length from PrefixMatcher.findPrefixLen', () => {
-      const matcher = new PrefixMatcher(['𠮷a', '😀']);
+      const matcher = new PrefixMatcher(new Set(['𠮷a', '😀']));
       expect(matcher.findPrefixLen('𠮷ab')).toBe(3);
       expect(matcher.findPrefixLen('😀xyz')).toBe(2);
       expect(matcher.findPrefixLen('plain')).toBe(0);
