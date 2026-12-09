@@ -38,7 +38,7 @@ export function agentsList(
   api_version?: string | undefined,
   page_size?: number | undefined,
   page_token?: string | undefined,
-  parent?: string | undefined,
+  template?: string | undefined,
   options?: Omit<RequestOptions, "extra_body">,
 ): APIPromise<
   Result<
@@ -56,7 +56,7 @@ export function agentsList(
     api_version,
     page_size,
     page_token,
-    parent,
+    template,
     options,
   ));
 }
@@ -66,7 +66,7 @@ async function $do(
   api_version?: string | undefined,
   page_size?: number | undefined,
   page_token?: string | undefined,
-  parent?: string | undefined,
+  template?: string | undefined,
   options?: Omit<RequestOptions, "extra_body">,
 ): Promise<
   [
@@ -86,7 +86,7 @@ async function $do(
     api_version: api_version,
     page_size: page_size,
     page_token: page_token,
-    parent: parent,
+    template: template,
   };
 
   const payload = input;
@@ -108,7 +108,7 @@ async function $do(
   const query = encodeFormQuery({
     "page_size": payload?.page_size,
     "page_token": payload?.page_token,
-    "parent": payload?.parent,
+    "template": payload?.template,
   });
 
   const headers = new Headers(compactMap({

@@ -11,7 +11,16 @@
 The Google Gen AI JavaScript SDK is designed for
 TypeScript and JavaScript developers to build applications powered by Gemini. The SDK
 supports both the [Gemini Developer API](https://aistudio.google.com/docs)
-and [Gemini Enterprise Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform) (formerly Vertex AI).
+and [Gemini platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform) (formerly Vertex AI).
+
+> [!TIP]
+>
+> **Use the Interactions API for new code.** `ai.interactions.create()` is the
+> standard interface for Gemini models and agents. It covers text,
+> streaming, multi-turn state, tools, structured output, thinking, and
+> multimodal input and output. `ai.models.generateContent()` is the legacy API
+> and remains fully supported for existing code. Start with the
+> [Quickstart](#quickstart) below.
 
 > [!WARNING]
 > **Updates to Automatic Function Calling (AFC) in upcoming SDK version:**
@@ -47,7 +56,7 @@ We recommend using our Code Generation instructions [`codegen_instructions.md`](
 
 1. Node.js version 22 or later
 
-### The following are required for Gemini Enterprise Agent Platform users (excluding Vertex AI Studio)
+### The following are required for Gemini platform users (excluding Vertex AI Studio)
 1.  [Select](https://console.cloud.google.com/project) or [create](https://cloud.google.com/resource-manager/docs/creating-managing-projects#creating_a_project) a Google Cloud project.
 1.  [Enable billing for your project](https://cloud.google.com/billing/docs/how-to/modify-project).
 1.  [Enable the Vertex AI API](https://console.cloud.google.com/flows/enableapi?apiid=aiplatform.googleapis.com).
@@ -71,42 +80,372 @@ npm install @google/genai
 
 ## Quickstart
 
+The Interactions API (`ai.interactions.create()`) is the standard interface
+for Gemini models and agents. All examples below use it.
+
 The simplest way to get started is to use an API key from
-[Google AI Studio](https://aistudio.google.com/apikey):
+[Google AI Studio](https://aistudio.google.com/apikey) and set it as the
+`GEMINI_API_KEY` environment variable:
+
+```shell
+export GEMINI_API_KEY='your-api-key'
+```
+
+The examples in this section use the Gemini Developer API. In Node.js,
+`new GoogleGenAI({})` reads your API key from `GEMINI_API_KEY`.
+
+For Gemini Enterprise Agent Platform, set the environment variables described
+in [Initialization](#initialization) instead.
+
+### Generate text
 
 ```typescript
 import {GoogleGenAI} from '@google/genai';
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
-const ai = new GoogleGenAI({apiKey: GEMINI_API_KEY});
+const ai = new GoogleGenAI({});
 
-async function main() {
-  const response = await ai.models.generateContent({
-    model: 'gemini-3.8-flash',
-    contents: 'Why is the sky blue?',
-  });
-  console.log(response.text);
+const interaction = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  input: 'Why is the sky blue?',
+});
+console.log(interaction.output_text);
+```
+
+### System instructions and generation config
+
+```typescript
+import {GoogleGenAI} from '@google/genai';
+
+const ai = new GoogleGenAI({});
+
+const interaction = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  system_instruction: 'You are a pirate. Answer in one sentence.',
+  input: 'What is the capital of France?',
+  generation_config: {
+    temperature: 0.7,
+    max_output_tokens: 1024,
+    thinking_level: 'low',
+  },
+});
+console.log(interaction.output_text);
+```
+
+### Stream the response
+
+```typescript
+import {GoogleGenAI} from '@google/genai';
+
+const ai = new GoogleGenAI({});
+
+const stream = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  input: 'Write a four-line poem about the ocean.',
+  stream: true,
+});
+for await (const event of stream) {
+  if (event.event_type === 'step.delta' && event.delta.type === 'text') {
+    process.stdout.write(event.delta.text);
+  }
+}
+console.log();
+```
+
+### Multi-turn conversation
+
+You can keep the conversation history yourself (client-side) or let the server
+keep it (server-side).
+
+**Client-side history.** Keep the list of steps, append the model's returned
+`steps` after each turn, add the next `user_input` step, and send the whole
+list as `input`. With `store: false`, nothing is stored on the server. If the
+model thinks or calls tools, resend all returned steps unchanged.
+
+```typescript
+import {GoogleGenAI} from '@google/genai';
+
+const ai = new GoogleGenAI({});
+
+const firstTurn = {
+  type: 'user_input' as const,
+  content: [{type: 'text' as const, text: 'Hi, my name is Amir.'}],
+};
+const first = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  input: [firstTurn],
+  store: false,
+});
+console.log(first.output_text);
+
+const second = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  input: [
+    firstTurn,
+    ...(first.steps ?? []),
+    {type: 'user_input', content: [{type: 'text', text: 'What is my name?'}]},
+  ],
+  store: false,
+});
+console.log(second.output_text);
+```
+
+**Server-side history.** Pass `previous_interaction_id` to continue from an
+earlier turn without resending the history. Re-send `tools`,
+`system_instruction`, and `generation_config` on each turn if you need them.
+
+```typescript
+import {GoogleGenAI} from '@google/genai';
+
+const ai = new GoogleGenAI({});
+
+const first = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  input: 'Hi, my name is Amir.',
+});
+const second = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  input: 'What is my name?',
+  previous_interaction_id: first.id,
+});
+console.log(second.output_text);
+```
+
+### Structured output
+
+```typescript
+import {GoogleGenAI} from '@google/genai';
+
+const ai = new GoogleGenAI({});
+
+const interaction = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  input: 'Give me a simple cookie recipe.',
+  response_format: {
+    type: 'text',
+    mime_type: 'application/json',
+    schema: {
+      type: 'object',
+      properties: {
+        recipe_name: {type: 'string'},
+        ingredients: {type: 'array', items: {type: 'string'}},
+      },
+      required: ['recipe_name', 'ingredients'],
+    },
+  },
+});
+const recipe = JSON.parse(interaction.output_text!);
+console.log(recipe.recipe_name, recipe.ingredients);
+```
+
+### Function calling
+
+```typescript
+import {GoogleGenAI} from '@google/genai';
+
+const ai = new GoogleGenAI({});
+
+function getWeather(city: string): string {
+  return `It is sunny and 22°C in ${city}.`;
 }
 
-main();
+const weatherTool = {
+  type: 'function' as const,
+  name: 'get_weather',
+  description: 'Gets the current weather for a city.',
+  parameters: {
+    type: 'object',
+    properties: {city: {type: 'string'}},
+    required: ['city'],
+  },
+};
+
+let interaction = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  input: 'What is the weather in Paris and in London?',
+  tools: [weatherTool],
+});
+
+// The model can request several calls at once. Answer all of them in one turn.
+const toolResults = [];
+for (const step of interaction.steps ?? []) {
+  if (step.type === 'function_call') {
+    toolResults.push({
+      type: 'function_result' as const,
+      name: step.name,
+      call_id: step.id,
+      result: getWeather(step.arguments.city as string),
+    });
+  }
+}
+if (toolResults.length > 0) {
+  interaction = await ai.interactions.create({
+    model: 'gemini-4-hydrogen',
+    previous_interaction_id: interaction.id,
+    tools: [weatherTool],
+    input: toolResults,
+  });
+}
+console.log(interaction.output_text);
+```
+
+### Thinking
+
+```typescript
+import {GoogleGenAI} from '@google/genai';
+
+const ai = new GoogleGenAI({});
+
+const interaction = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  input: 'What is the sum of the first 10 prime numbers?',
+  generation_config: {
+    thinking_level: 'high',
+    thinking_summaries: 'auto',
+  },
+});
+
+for (const step of interaction.steps ?? []) {
+  if (step.type === 'thought') {
+    for (const block of step.summary ?? []) {
+      if (block.type === 'text') {
+        console.log('Thought summary:', block.text);
+      }
+    }
+  }
+}
+console.log('Answer:', interaction.output_text);
+```
+
+### Image input
+
+```typescript
+import {GoogleGenAI} from '@google/genai';
+import * as fs from 'node:fs';
+
+const ai = new GoogleGenAI({});
+
+const imageData = fs.readFileSync('image.png').toString('base64');
+
+const interaction = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  input: [
+    {type: 'text', text: 'Describe this image.'},
+    {type: 'image', data: imageData, mime_type: 'image/png'},
+  ],
+});
+console.log(interaction.output_text);
+```
+
+### PDF, audio, and video input
+
+Pass the file inline as base64 data. Use `'document'` for PDFs, `'audio'` for
+audio, and `'video'` for video. For large files on the Gemini Developer API,
+upload them with `ai.files.upload()` and pass `uri` instead of `data`.
+
+```typescript
+import {GoogleGenAI} from '@google/genai';
+import * as fs from 'node:fs';
+
+const ai = new GoogleGenAI({});
+
+const pdfData = fs.readFileSync('document.pdf').toString('base64');
+const audioData = fs.readFileSync('audio.mp3').toString('base64');
+
+const interaction = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  input: [
+    {type: 'text', text: 'Summarize the PDF, then list action items from the audio.'},
+    {type: 'document', data: pdfData, mime_type: 'application/pdf'},
+    {type: 'audio', data: audioData, mime_type: 'audio/mp3'},
+  ],
+});
+console.log(interaction.output_text);
+```
+
+### Safety settings
+
+```typescript
+import {GoogleGenAI} from '@google/genai';
+
+const ai = new GoogleGenAI({});
+
+const interaction = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  input: 'Tell me a story about a dragon.',
+  safety_settings: [
+    {type: 'hate_speech', threshold: 'block_low_and_above'},
+    {type: 'dangerous_content', threshold: 'block_medium_and_above'},
+  ],
+});
+console.log(interaction.output_text);
+```
+
+### Context caching
+
+Requests that repeat the same long prefix (system instruction, tools, and the
+start of `input`) reuse it through implicit caching. Keep the shared part first
+and identical across calls, then check `usage.total_cached_tokens`. Implicit
+caching is best effort, so the first call (and sometimes later ones) reports 0.
+
+```typescript
+import {GoogleGenAI} from '@google/genai';
+
+const ai = new GoogleGenAI({});
+
+const manual = Array.from(
+  {length: 800},
+  (_, i) =>
+    `Policy ${i + 1}: Standard response time is 4 hours for tier ${((i + 1) % 3) + 1}.`,
+).join('\n');
+const systemInstruction = 'Answer questions using only the policy manual.';
+
+for (const question of ['What is policy 7?', 'What is policy 42?']) {
+  const interaction = await ai.interactions.create({
+    model: 'gemini-4-hydrogen',
+    system_instruction: systemInstruction,
+    input: `${manual}\n\nQuestion: ${question}`,
+  });
+  console.log(interaction.output_text);
+  console.log('Cached tokens:', interaction.usage?.total_cached_tokens ?? 0);
+}
+```
+
+### Background mode
+
+```typescript
+import {GoogleGenAI} from '@google/genai';
+
+const ai = new GoogleGenAI({});
+
+let interaction = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  input: 'Write a short guide to space exploration.',
+  background: true,
+});
+while (interaction.status === 'queued' || interaction.status === 'in_progress') {
+  await new Promise((resolve) => setTimeout(resolve, 5000));
+  interaction = await ai.interactions.get(interaction.id);
+}
+console.log(interaction.status);
+console.log(interaction.output_text);
 ```
 
 ## Initialization
 
 The Google Gen AI SDK provides support for both the
 [Gemini Developer API](https://aistudio.google.com/docs) and
-[Gemini Enterprise Agent Platform](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/overview)
+[Gemini platform](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/overview)
  implementations of the Gemini API.
 
 <details>
-<summary><b>Gemini Developer API or Gemini Enterprise Agent Platform?</b></summary>
+<summary><b>Gemini Developer API or Gemini platform?</b></summary>
 
 Both services serve Gemini models through the same `GoogleGenAI` interface.
-Gemini Enterprise Agent Platform was formerly called Vertex AI. The older
+Gemini platform was formerly called Vertex AI. The older
 `vertexai: true` option and `GOOGLE_GENAI_USE_VERTEXAI` variable still select
 it.
 
-| | Gemini Developer API | Gemini Enterprise Agent Platform |
+| | Gemini Developer API | Gemini platform |
 | --- | --- | --- |
 | Select it with | The default | `enterprise: true`, or `GOOGLE_GENAI_USE_ENTERPRISE=true` in Node.js |
 | Authentication | An API key from [Google AI Studio](https://aistudio.google.com/apikey) | [Google Cloud credentials](https://cloud.google.com/docs/authentication) with a `project` and `location`, or an API key (Express mode) |
@@ -117,10 +456,10 @@ it.
 
 Models, quotas and pricing differ between the services. See the
 [Gemini Developer API docs](https://ai.google.dev/gemini-api/docs) and the
-[Gemini Enterprise Agent Platform docs](https://docs.cloud.google.com/gemini-enterprise-agent-platform).
+[Gemini platform docs](https://docs.cloud.google.com/gemini-enterprise-agent-platform).
 
 Start with the Gemini Developer API if you want an API key and no Google Cloud
-setup. Use Gemini Enterprise Agent Platform if your app runs in a Google Cloud
+setup. Use Gemini platform if your app runs in a Google Cloud
 project and needs Google Cloud authentication or regional endpoints.
 
 </details>
@@ -148,9 +487,9 @@ import { GoogleGenAI } from '@google/genai';
 const ai = new GoogleGenAI({apiKey: 'GEMINI_API_KEY'});
 ```
 
-### Gemini Enterprise Agent Platform
+### Gemini platform
 
-Sample code for Gemini Enterprise Agent Platform initialization:
+Sample code for Gemini platform initialization:
 
 ```typescript
 import { GoogleGenAI } from '@google/genai';
@@ -166,7 +505,7 @@ const ai = new GoogleGenAI({
 
 For NodeJS environments, you can create a client by configuring the necessary
 environment variables. Configuration setup instructions depends on whether
-you're using the Gemini Developer API or the Gemini Enterprise Agent Platform.
+you're using the Gemini Developer API or Gemini platform.
 
 **Gemini Developer API:** Set `GOOGLE_API_KEY` as shown below:
 
@@ -174,7 +513,7 @@ you're using the Gemini Developer API or the Gemini Enterprise Agent Platform.
 export GOOGLE_API_KEY='your-api-key'
 ```
 
-**Gemini Enterprise Agent Platform:** Set `GOOGLE_GENAI_USE_ENTERPRISE`,
+**Gemini platform:** Set `GOOGLE_GENAI_USE_ENTERPRISE`,
 `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`, as shown below:
 
 ```bash
@@ -193,7 +532,7 @@ const ai = new GoogleGenAI();
 
 By default, the SDK uses:
 - the stable `v1` API endpoints for the Gemini Developer API.
-- and the beta `v1beta1` API endpoints for Gemini Enterprise Agent Platform.
+- and the beta `v1beta1` API endpoints for Gemini platform.
 
 A different API version (for example `v1beta` or `v1alpha`) can be selected
 with `apiVersion` (or `httpOptions.apiVersion`). In Node.js, it can also be
@@ -201,10 +540,10 @@ selected with the `GOOGLE_GENAI_API_VERSION` environment variable. An
 explicitly configured version takes precedence over the environment variable.
 Setting `GOOGLE_GENAI_API_VERSION=beta` selects the beta version of whichever
 backend is in use: `v1beta` for the Gemini Developer API and `v1beta1` for
-Gemini Enterprise Agent Platform.
+Gemini platform.
 
 To set the API version use `apiVersion`. For example, to set the API version to
-`v1` for Gemini Enterprise Agent Platform:
+`v1` for Gemini platform:
 
 ```typescript
 const ai = new GoogleGenAI({
@@ -229,6 +568,9 @@ const ai = new GoogleGenAI({
 All API features are accessed through an instance of the `GoogleGenAI` classes.
 The submodules bundle together related API methods:
 
+- `ai.interactions`: Use `interactions` to call Gemini models and agents (recommended for new
+  code). See [Quickstart](#quickstart) and
+  [Interactions](#interactions).
 - [`ai.models`](https://googleapis.github.io/js-genai/release_docs/classes/models.Models.html):
   Use `models` to query models (`generateContent`, `generateImages`, ...), or
   examine their metadata.
@@ -246,6 +588,11 @@ The submodules bundle together related API methods:
   input, and text or audio output.
 
 ## Samples
+
+> [!NOTE]
+> The samples in this section use the legacy `generateContent` API, which
+> remains fully supported. For new code, use `ai.interactions.create()`. See
+> [Quickstart](#quickstart).
 
 More samples can be found in the
 [github samples directory](https://github.com/googleapis/js-genai/tree/main/sdk-samples).
@@ -376,6 +723,23 @@ await mcpClient.close();
 
 ### Generate Content
 
+```typescript
+import {GoogleGenAI} from '@google/genai';
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+
+const ai = new GoogleGenAI({apiKey: GEMINI_API_KEY});
+
+async function main() {
+  const response = await ai.models.generateContent({
+    model: 'gemini-3.8-flash',
+    contents: 'Why is the sky blue?',
+  });
+  console.log(response.text);
+}
+
+main();
+```
+
 #### How to structure `contents` argument for `generateContent`
 
 The SDK allows you to specify the following types in the `contents` parameter:
@@ -482,7 +846,7 @@ const interaction = await ai.interactions.create({
     model: 'gemini-3.8-flash',
     input: 'Hello, how are you?',
 });
-console.debug(interaction);
+console.log(interaction.output_text);
 
 ```
 
@@ -497,7 +861,7 @@ const interaction1 = await ai.interactions.create({
     model: 'gemini-3.8-flash',
     input: 'Hi, my name is Amir.',
 });
-console.debug(interaction1);
+console.log(interaction1.output_text);
 
 // 2. Second turn (passing previous_interaction_id)
 const interaction2 = await ai.interactions.create({
@@ -505,7 +869,7 @@ const interaction2 = await ai.interactions.create({
   input: 'What is my name?',
   previous_interaction_id: interaction1.id,
 });
-console.debug(interaction2);
+console.log(interaction2.output_text);
 
 ```
 
@@ -535,7 +899,7 @@ while (true) {
   console.log(`Status: ${interaction.status}`);
 
   if (interaction.status === 'completed') {
-    console.debug('\nFinal Report:\n', interaction.outputs);
+    console.log('\nFinal Report:\n', interaction.output_text);
     break;
   } else if (['failed', 'cancelled'].includes(interaction.status)) {
     console.log(`Failed with status: ${interaction.status}`);
@@ -552,10 +916,9 @@ while (true) {
 You can provide multimodal data (text, images, audio, etc.) in the input list.
 
 ```typescript
-import base64
+import * as fs from 'node:fs';
 
-// Assuming you have a base64 string
-// const base64Image = ...;
+const base64Image = fs.readFileSync('image.png').toString('base64');
 
 const interaction = await ai.interactions.create({
   model: 'gemini-3.8-flash',
@@ -565,7 +928,7 @@ const interaction = await ai.interactions.create({
   ],
 });
 
-console.debug(interaction);
+console.log(interaction.output_text);
 
 ```
 
@@ -605,32 +968,30 @@ let interaction = await ai.interactions.create({
   ],
 });
 
-// 3. Handle the tool call
-for (const output of interaction.outputs!) {
-  if (output.type === 'function_call') {
-    console.log(
-        `Tool Call: ${output.name}(${JSON.stringify(output.arguments)})`);
+// 3. Handle the tool calls (the model may request several at once)
+const toolResults = [];
+for (const step of interaction.steps ?? []) {
+  if (step.type === 'function_call') {
+    console.log(`Tool Call: ${step.name}(${JSON.stringify(step.arguments)})`);
 
     // Execute your actual function here
-    // Note: ensure arguments match your function signature
-    const result = getWeather(JSON.stringify(output.arguments.location));
-
-    // Send result back to the model
-    interaction = await ai.interactions.create({
-      model: 'gemini-3.8-flash',
-      previous_interaction_id: interaction.id,
-      input: [
-        {
-          type: 'function_result',
-          name: output.name,
-          call_id: output.id,
-          result: result,
-        },
-      ],
+    toolResults.push({
+      type: 'function_result' as const,
+      name: step.name,
+      call_id: step.id,
+      result: getWeather(step.arguments.location as string),
     });
-
-    console.debug(`Response: ${JSON.stringify(interaction)}`);
   }
+}
+
+// 4. Send all results back to the model in one request
+if (toolResults.length > 0) {
+  interaction = await ai.interactions.create({
+    model: 'gemini-3.8-flash',
+    previous_interaction_id: interaction.id,
+    input: toolResults,
+  });
+  console.log(`Response: ${interaction.output_text}`);
 }
 
 ```
@@ -649,7 +1010,7 @@ const interaction = await ai.interactions.create({
   tools: [{ type: 'google_search' }],
 });
 
-console.debug(interaction);
+console.log(interaction.output_text);
 
 ```
 
@@ -662,31 +1023,50 @@ const interaction = await ai.interactions.create({
   tools: [{ type: 'code_execution' }],
 });
 
-console.debug(interaction);
+console.log(interaction.output_text);
 
 ```
 
 ### Multimodal Output
 
-The Interactions API can generate multimodal outputs, such as images. You must
-specify the `response_modalities`.
+The Interactions API can generate multimodal outputs, such as images or audio.
+You must specify the `response_modalities`.
+
+#### Image Output
 
 ```typescript
-import * as fs from 'fs';
+import * as fs from 'node:fs';
 
 const interaction = await ai.interactions.create({
-  model: 'gemini-3-pro-image-preview',
+  model: 'gemini-nano-banana-2.1',
   input: 'Generate an image of a futuristic city.',
   response_modalities: ['image'],
 });
 
-for (const output of interaction.outputs!) {
-  if (output.type === 'image') {
-    console.log(`Generated image with mime_type: ${output.mime_type}`);
-    // Save the image
-    fs.writeFileSync(
-        'generated_city.png', Buffer.from(output.data!, 'base64'));
-  }
+const image = interaction.output_image;
+if (image?.data) {
+  console.log(`Generated image with mime_type: ${image.mime_type}`);
+  const ext = image.mime_type?.split('/')[1] ?? 'png';
+  fs.writeFileSync(`generated_city.${ext}`, image.data, 'base64');
+}
+
+```
+
+#### Audio Output
+
+```typescript
+import * as fs from 'node:fs';
+
+const interaction = await ai.interactions.create({
+  model: 'gemini-3.8-flash-tts',
+  input: 'Say hello and give a one sentence motivational quote.',
+  response_modalities: ['audio'],
+});
+
+const audio = interaction.output_audio;
+if (audio?.data) {
+  console.log(`Generated audio with mime_type: ${audio.mime_type}`);
+  fs.writeFileSync('greeting.wav', audio.data, 'base64');
 }
 
 ```
@@ -696,7 +1076,7 @@ for (const output of interaction.outputs!) {
 This SDK (`@google/genai`) is Google Deepmind’s "vanilla" SDK for its generative
 AI offerings, and is where Google Deepmind adds new AI features.
 
-Models hosted either on the [Gemini Enterprise Agent Platform](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/overview) or the [Gemini Developer platform](https://aistudio.google.com/docs) are accessible through this SDK.
+Models hosted either on the [Gemini platform](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/overview) or the [Gemini Developer platform](https://aistudio.google.com/docs) are accessible through this SDK.
 
 Other SDKs may be offering additional AI frameworks on top of this SDK, or may
 be targeting specific project environments (like Firebase).

@@ -250,6 +250,13 @@ export class InteractionWebRTCConnection<
   }): APIConnectionError {
     return new APIWebRTCError(options);
   }
+
+  protected override isNormalReconnectionClose(code: number): boolean {
+    // WebRTC DataChannels have no close status codes in the protocol, so remote
+    // closes report 1006 while transport/ICE failures route through
+    // handleTransportError() first (setting connectionError).
+    return code === 1000 || code === 1006;
+  }
 }
 
 // ---------------------------------------------------------------------------

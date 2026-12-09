@@ -29,6 +29,15 @@ export type WordInfo = {
    */
   end_offset?: string | undefined;
   /**
+   * Optional. Represents the
+   *
+   * @remarks
+   * [IETF BCP-47](https://en.wikipedia.org/wiki/IETF_language_tag) language
+   * code of the detected language for this word or segment (e.g. "en", "es").
+   * Populated automatically in `verbatim` transcription mode.
+   */
+  language_code?: string | undefined;
+  /**
    * Optional. Speaker label for this word (e.g. "spk_1", "spk_2").
    *
    * @remarks

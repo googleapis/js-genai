@@ -17,7 +17,7 @@ const CONTENT_TYPE_HEADER = 'Content-Type';
 const SERVER_TIMEOUT_HEADER = 'X-Server-Timeout';
 const USER_AGENT_HEADER = 'User-Agent';
 export const GOOGLE_API_CLIENT_HEADER = 'x-goog-api-client';
-export const SDK_VERSION = '3.6.1'; // x-release-please-version
+export const SDK_VERSION = '3.8.0'; // x-release-please-version
 const LIBRARY_LABEL = `google-genai-sdk/${SDK_VERSION}`;
 const VERTEX_AI_API_DEFAULT_VERSION = 'v1beta1';
 export {GOOGLE_AI_API_DEFAULT_VERSION};
@@ -185,6 +185,7 @@ const DEFAULT_RETRY_HTTP_STATUS_CODES = [
   502, // Bad gateway
   503, // Service unavailable
   504, // Gateway timeout
+  529, // Overloaded
 ];
 // LINT.ThenChange(//depot/google3/third_party/py/google/genai/_api_client.py)
 

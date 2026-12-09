@@ -2,6 +2,38 @@
 
 
 
+## [3.8.0](https://github.com/googleapis/js-genai/compare/v3.7.0...v3.8.0) (2026-12-08)
+
+
+### Features
+
+* Add `ImageConfig.background`, `ImageConfig.task` and `Part.image_metadata` ([6637766](https://github.com/googleapis/js-genai/commit/6637766b46492c185db94cbf760124cd921a780c))
+* Add image config, metadata, and citation fields to Interactions API ([651b3f7](https://github.com/googleapis/js-genai/commit/651b3f76c52e9772318799a8eeda8f5ff3b6e3e4))
+* retry HTTP 529 by default; 529 is raised as a server error, and 429 is still retried (this feature will be ready after Jan 15 2027) ([e736610](https://github.com/googleapis/js-genai/commit/e7366108091d50c6db5880b0b1c7bf888772c989))
+
+
+### Bug Fixes
+
+* expose service_tier on GenerateContentResponseUsageMetadata ([4bfaaac](https://github.com/googleapis/js-genai/commit/4bfaaacefc552d7f02a6c46df597d2ca03a58e61))
+
+## [3.7.0](https://github.com/googleapis/js-genai/compare/v3.6.1...v3.7.0) (2026-12-02)
+
+
+### Features
+
+* Add `stream_function_call_arguments` to `GenerationConfig` ([97f0e98](https://github.com/googleapis/js-genai/commit/97f0e98a6de4118f4f82e1cb6292320c99b30655))
+* Add `SystemInputStep` to the Interactions API ([1a4805f](https://github.com/googleapis/js-genai/commit/1a4805f4c1adc265fc5cf4a41418400d97364771))
+* Add `text_normalization` to `SpeechConfig` (Gemini API). ([f5834e0](https://github.com/googleapis/js-genai/commit/f5834e097ec19dfa49501b6be91e3af6dd2532c5))
+* add Agent Templates (`client.agents.templates`) and `agents.update` to the GenAI SDKs ([1246c02](https://github.com/googleapis/js-genai/commit/1246c0211c98436efd3103d7c6fbdb55c2410346))
+* **environments:** expose CreateEnvironmentRequest.env on the gemini platform ([6fe408e](https://github.com/googleapis/js-genai/commit/6fe408efcdf6763986b5d03c16ec157779fc20a7))
+* **interactions:** handle interaction.requires_reconnection on clean close ([d433052](https://github.com/googleapis/js-genai/commit/d43305283ca60e7ea7ed74b00bfc342cdb5411d7))
+* support server-side tool invocations on Gemini Enterprise API ([b2bfbe5](https://github.com/googleapis/js-genai/commit/b2bfbe500524ad3819381140ca7985a2040ab058))
+
+
+### Bug Fixes
+
+* preserve Candidate.finishMessage in Gemini Developer API responses ([16d74ab](https://github.com/googleapis/js-genai/commit/16d74ab2b713d28820c91eff03c0137bb4653ebe))
+
 ## [3.6.1](https://github.com/googleapis/js-genai/compare/v3.6.0...v3.6.1) (2026-11-18)
 
 

@@ -14,20 +14,88 @@ import {
   uploadToFileSearchStoreOperationFromMldev,
 } from './converters/_operations_converters.js';
 
-/** How the model processes this part's media for understanding. Only meaningful for video parts (`inline_data` or `file_data` with video mime). Non-video parts ignore this field. */
+/** DocumentMetadataContentLayer */
+export enum DocumentMetadataContentLayer {
+  /**
+   * Default value.
+   */
+  CONTENT_LAYER_UNSPECIFIED = 'CONTENT_LAYER_UNSPECIFIED',
+  /**
+   * Rendered page images.
+   */
+  PAGE_IMAGE = 'PAGE_IMAGE',
+  /**
+   * Extracted page text.
+   */
+  PAGE_TEXT = 'PAGE_TEXT',
+}
+
+/** SpreadsheetMetadataContentLayer */
+export enum SpreadsheetMetadataContentLayer {
+  /**
+   * Default value.
+   */
+  CONTENT_LAYER_UNSPECIFIED = 'CONTENT_LAYER_UNSPECIFIED',
+  /**
+   * Cell values, merges, and formats.
+   */
+  DATA = 'DATA',
+  /**
+   * Formula expressions and their computed results.
+   */
+  FORMULAS = 'FORMULAS',
+  /**
+   * A rendered image of the sheet.
+   */
+  VISUAL = 'VISUAL',
+}
+
+/** The strategy used by the model to process this part's media. This field is only meaningful for video parts (`inline_data` or `file_data` with a video MIME type). Non-video parts ignore this field. */
 export enum MediaProcessing {
   /**
-   * Defaults to model-specific processing.
+   * Default value. The model uses its specific default processing strategy.
    */
   MEDIA_PROCESSING_UNSPECIFIED = 'MEDIA_PROCESSING_UNSPECIFIED',
   /**
-   * Fixed-rate frame extraction. All frames placed in context.
+   * Fixed-rate frame extraction. The model extracts frames at a fixed rate and places all of them into the context.
    */
   STATIC = 'STATIC',
   /**
-   * Model-driven dynamic navigation. Recommended for most use cases.
+   * Model-driven dynamic navigation. The model dynamically navigates the media. This is recommended for most use cases.
    */
   AGENTIC = 'AGENTIC',
+}
+
+/** The type of tool that was called. */
+export enum ToolType {
+  /**
+   * Unspecified tool type.
+   */
+  TOOL_TYPE_UNSPECIFIED = 'TOOL_TYPE_UNSPECIFIED',
+  /**
+   * Google search tool, maps to Tool.google_search.search_types.web_search.
+   */
+  GOOGLE_SEARCH_WEB = 'GOOGLE_SEARCH_WEB',
+  /**
+   * Image search tool, maps to Tool.google_search.search_types.image_search.
+   */
+  GOOGLE_SEARCH_IMAGE = 'GOOGLE_SEARCH_IMAGE',
+  /**
+   * URL context tool, maps to Tool.url_context.
+   */
+  URL_CONTEXT = 'URL_CONTEXT',
+  /**
+   * Google maps tool, maps to Tool.google_maps.
+   */
+  GOOGLE_MAPS = 'GOOGLE_MAPS',
+  /**
+   * File search tool, maps to Tool.file_search. This enum value is not supported in Vertex AI.
+   */
+  FILE_SEARCH = 'FILE_SEARCH',
+  /**
+   * Media Processing tool types (e.g. video, audio, etc.).
+   */
+  MEDIA_PROCESSING = 'MEDIA_PROCESSING',
 }
 
 /** Outcome of the code execution. */
@@ -80,6 +148,26 @@ export enum FunctionResponseScheduling {
    * Add the result to the conversation context, interrupt ongoing generation and prompt to generate output.
    */
   INTERRUPT = 'INTERRUPT',
+}
+
+/** VideoMetadataContentLayer */
+export enum VideoMetadataContentLayer {
+  /**
+   * Default value.
+   */
+  CONTENT_LAYER_UNSPECIFIED = 'CONTENT_LAYER_UNSPECIFIED',
+  /**
+   * Extract video frames.
+   */
+  FRAMES = 'FRAMES',
+  /**
+   * Extract audio track.
+   */
+  AUDIO = 'AUDIO',
+  /**
+   * Extract audio transcript.
+   */
+  TRANSCRIPT = 'TRANSCRIPT',
 }
 
 /** Data type of the schema field. */
@@ -302,6 +390,26 @@ export enum DynamicRetrievalConfigMode {
    * Run retrieval only when system decides it is necessary.
    */
   MODE_DYNAMIC = 'MODE_DYNAMIC',
+}
+
+/** Controls text normalization before speech synthesis. */
+export enum TextNormalization {
+  /**
+   * Unspecified text normalization mode. Defaults to `AUTO`.
+   */
+  TEXT_NORMALIZATION_UNSPECIFIED = 'TEXT_NORMALIZATION_UNSPECIFIED',
+  /**
+   * Automatically determines whether to apply text normalization based on the model and speech mode.
+   */
+  AUTO = 'AUTO',
+  /**
+   * Enables text normalization for numbers, currencies, dates, and units.
+   */
+  ENABLED = 'ENABLED',
+  /**
+   * Disables text normalization for pre-normalized or phonetic inputs.
+   */
+  DISABLED = 'DISABLED',
 }
 
 /** The number of thoughts tokens that the model should generate. */
@@ -668,42 +776,6 @@ export enum UrlRetrievalStatus {
   URL_RETRIEVAL_STATUS_UNSAFE = 'URL_RETRIEVAL_STATUS_UNSAFE',
 }
 
-/** Output only. The reason why the prompt was blocked. */
-export enum BlockedReason {
-  /**
-   * The blocked reason is unspecified.
-   */
-  BLOCKED_REASON_UNSPECIFIED = 'BLOCKED_REASON_UNSPECIFIED',
-  /**
-   * The prompt was blocked for safety reasons.
-   */
-  SAFETY = 'SAFETY',
-  /**
-   * The prompt was blocked for other reasons. For example, it may be due to the prompt's language, or because it contains other harmful content.
-   */
-  OTHER = 'OTHER',
-  /**
-   * The prompt was blocked because it contains a term from the terminology blocklist.
-   */
-  BLOCKLIST = 'BLOCKLIST',
-  /**
-   * The prompt was blocked because it contains prohibited content.
-   */
-  PROHIBITED_CONTENT = 'PROHIBITED_CONTENT',
-  /**
-   * The prompt was blocked because it contains content that is unsafe for image generation.
-   */
-  IMAGE_SAFETY = 'IMAGE_SAFETY',
-  /**
-   * The prompt was blocked by Model Armor. This enum value is not supported in Gemini API.
-   */
-  MODEL_ARMOR = 'MODEL_ARMOR',
-  /**
-   * The prompt was blocked as a jailbreak attempt. This enum value is not supported in Gemini API.
-   */
-  JAILBREAK = 'JAILBREAK',
-}
-
 /** Output only. The traffic type for this request. This enum is not supported in Gemini API. */
 export enum TrafficType {
   /**
@@ -758,6 +830,42 @@ export enum MediaModality {
    * The `Part` contains a document, such as a PDF.
    */
   DOCUMENT = 'DOCUMENT',
+}
+
+/** Output only. The reason why the prompt was blocked. */
+export enum BlockedReason {
+  /**
+   * The blocked reason is unspecified.
+   */
+  BLOCKED_REASON_UNSPECIFIED = 'BLOCKED_REASON_UNSPECIFIED',
+  /**
+   * The prompt was blocked for safety reasons.
+   */
+  SAFETY = 'SAFETY',
+  /**
+   * The prompt was blocked for other reasons. For example, it may be due to the prompt's language, or because it contains other harmful content.
+   */
+  OTHER = 'OTHER',
+  /**
+   * The prompt was blocked because it contains a term from the terminology blocklist.
+   */
+  BLOCKLIST = 'BLOCKLIST',
+  /**
+   * The prompt was blocked because it contains prohibited content.
+   */
+  PROHIBITED_CONTENT = 'PROHIBITED_CONTENT',
+  /**
+   * The prompt was blocked because it contains content that is unsafe for image generation.
+   */
+  IMAGE_SAFETY = 'IMAGE_SAFETY',
+  /**
+   * The prompt was blocked by Model Armor. This enum value is not supported in Gemini API.
+   */
+  MODEL_ARMOR = 'MODEL_ARMOR',
+  /**
+   * The prompt was blocked as a jailbreak attempt. This enum value is not supported in Gemini API.
+   */
+  JAILBREAK = 'JAILBREAK',
 }
 
 /** The stage of the underlying model. This enum is not supported in Vertex AI. */
@@ -1316,72 +1424,20 @@ export enum PartMediaResolutionLevel {
   MEDIA_RESOLUTION_ULTRA_HIGH = 'MEDIA_RESOLUTION_ULTRA_HIGH',
 }
 
-/** The type of tool in the function call. */
-export enum ToolType {
+/** How the model uses this image. */
+export enum ImageReferenceType {
   /**
-   * Unspecified tool type.
+   * Default value. No masked-editing role is assigned to the image.
    */
-  TOOL_TYPE_UNSPECIFIED = 'TOOL_TYPE_UNSPECIFIED',
+  REFERENCE_TYPE_UNSPECIFIED = 'REFERENCE_TYPE_UNSPECIFIED',
   /**
-   * Google search tool, maps to Tool.google_search.search_types.web_search.
+   * The image to edit; the mask is applied to it. At most one per turn. If no image is marked, the model selects the image to edit.
    */
-  GOOGLE_SEARCH_WEB = 'GOOGLE_SEARCH_WEB',
+  BASE_IMAGE = 'BASE_IMAGE',
   /**
-   * Image search tool, maps to Tool.google_search.search_types.image_search.
+   * A mask over the base image. White pixels mark the area to edit. Exactly one per masked edit; must match the base image's size.
    */
-  GOOGLE_SEARCH_IMAGE = 'GOOGLE_SEARCH_IMAGE',
-  /**
-   * URL context tool, maps to Tool.url_context.
-   */
-  URL_CONTEXT = 'URL_CONTEXT',
-  /**
-   * Google maps tool, maps to Tool.google_maps.
-   */
-  GOOGLE_MAPS = 'GOOGLE_MAPS',
-  /**
-   * File search tool, maps to Tool.file_search.
-   */
-  FILE_SEARCH = 'FILE_SEARCH',
-  /**
-   * Media processing tool.
-   */
-  MEDIA_PROCESSING = 'MEDIA_PROCESSING',
-}
-
-/** Content layers to extract from a document. */
-export enum DocumentMetadataContentLayer {
-  /**
-   * Default value.
-   */
-  CONTENT_LAYER_UNSPECIFIED = 'CONTENT_LAYER_UNSPECIFIED',
-  /**
-   * Rendered page images.
-   */
-  PAGE_IMAGE = 'PAGE_IMAGE',
-  /**
-   * Extracted page text.
-   */
-  PAGE_TEXT = 'PAGE_TEXT',
-}
-
-/** Content layers to extract from a spreadsheet. */
-export enum SpreadsheetMetadataContentLayer {
-  /**
-   * Default value.
-   */
-  CONTENT_LAYER_UNSPECIFIED = 'CONTENT_LAYER_UNSPECIFIED',
-  /**
-   * Cell values, merges, and formats.
-   */
-  DATA = 'DATA',
-  /**
-   * Formula expressions and their computed results.
-   */
-  FORMULAS = 'FORMULAS',
-  /**
-   * A rendered image of the sheet.
-   */
-  VISUAL = 'VISUAL',
+  MASK = 'MASK',
 }
 
 /** Resource scope. */
@@ -1404,27 +1460,45 @@ export enum FeatureSelectionPreference {
   PRIORITIZE_COST = 'PRIORITIZE_COST',
 }
 
-/** Text normalization mode for speech synthesis. */
-export enum TextNormalization {
+/** Background transparency mode for generated images. */
+export enum Background {
   /**
-   * Unspecified text normalization mode. Defaults to `AUTO`.
+   * Default value. Treated as `AUTO`.
    */
-  TEXT_NORMALIZATION_UNSPECIFIED = 'TEXT_NORMALIZATION_UNSPECIFIED',
+  BACKGROUND_UNSPECIFIED = 'BACKGROUND_UNSPECIFIED',
   /**
-   * Automatically determines whether to apply text normalization based on the model and speech mode.
+   * The model automatically decides whether the background is transparent or opaque based on the prompt. Supported when the output MIME type is `image/png`, `image/jpeg`, or unset (when unset, transparent images are returned as `image/png` and opaque images as `image/jpeg`).
    */
   AUTO = 'AUTO',
   /**
-   * Enables text normalization for numbers, currencies, dates, and units.
+   * Generates an image with a transparent background. Supported when the output MIME type is `image/png` or unset (unset returns `image/png`); fails with `INVALID_ARGUMENT` when the output MIME type is `image/jpeg`.
    */
-  ENABLED = 'ENABLED',
+  TRANSPARENT = 'TRANSPARENT',
   /**
-   * Disables text normalization for pre-normalized or phonetic inputs.
+   * Generates an image with an opaque background.
    */
-  DISABLED = 'DISABLED',
+  OPAQUE = 'OPAQUE',
 }
 
-/** Enum representing the Gemini Enterprise Agent Platform embedding API to use. */
+/** Optional image task.
+
+If not set, the model decides what to do from the prompt and input images. */
+export enum ImageTask {
+  /**
+   * The model decides what to do from the prompt and input images.
+   */
+  TASK_UNSPECIFIED = 'TASK_UNSPECIFIED',
+  /**
+   * Upscales the input images to `image_size` without changing their content. Returns one image per input image, in input order.
+   */
+  UPSCALE = 'UPSCALE',
+  /**
+   * Generates an image as separate SVG layers.
+   */
+  SVG_LAYERING = 'SVG_LAYERING',
+}
+
+/** Enum representing the Gemini platform embedding API to use. */
 export enum EmbeddingApiType {
   /**
    * predict API endpoint (default)
@@ -1807,7 +1881,7 @@ export enum VoiceActivityType {
 /** Start of speech sensitivity. */
 export enum StartSensitivity {
   /**
-   * The default is START_SENSITIVITY_LOW for Gemini Enterprise Agent Platform and START_SENSITIVITY_HIGH for Gemini Live.
+   * The default is START_SENSITIVITY_LOW for Gemini platform and START_SENSITIVITY_HIGH for Gemini Live.
    */
   START_SENSITIVITY_UNSPECIFIED = 'START_SENSITIVITY_UNSPECIFIED',
   /**
@@ -1823,7 +1897,7 @@ export enum StartSensitivity {
 /** End of speech sensitivity. */
 export enum EndSensitivity {
   /**
-   * The default is END_SENSITIVITY_LOW for Gemini Enterprise Agent Platform and END_SENSITIVITY_HIGH for Gemini Live.
+   * The default is END_SENSITIVITY_LOW for Gemini platform and END_SENSITIVITY_HIGH for Gemini Live.
    */
   END_SENSITIVITY_UNSPECIFIED = 'END_SENSITIVITY_UNSPECIFIED',
   /**
@@ -1977,26 +2051,6 @@ export enum LiveMusicPlaybackControl {
   RESET_CONTEXT = 'RESET_CONTEXT',
 }
 
-/** Content layers to extract from a video. */
-export enum VideoMetadataContentLayer {
-  /**
-   * Default value.
-   */
-  CONTENT_LAYER_UNSPECIFIED = 'CONTENT_LAYER_UNSPECIFIED',
-  /**
-   * Extract video frames.
-   */
-  FRAMES = 'FRAMES',
-  /**
-   * Extract audio track.
-   */
-  AUDIO = 'AUDIO',
-  /**
-   * Extract audio transcript.
-   */
-  TRANSCRIPT = 'TRANSCRIPT',
-}
-
 /** Media resolution for the input media. */
 export declare interface PartMediaResolution {
   /** The tokenization quality used for given media.
@@ -2005,36 +2059,6 @@ export declare interface PartMediaResolution {
   /** Specifies the required sequence length for media tokenization.
    */
   numTokens?: number;
-}
-
-/** A predicted server-side `ToolCall` returned from the model.
-
-This message contains information about a tool that the model wants to invoke.
-The client is NOT expected to execute this `ToolCall`. Instead, the
-client should pass this `ToolCall` back to the API in a subsequent turn
-within a `Content` message, along with the corresponding `ToolResponse`. */
-export declare interface ToolCall {
-  /** Unique identifier of the tool call. The server returns the tool response with the matching `id`. */
-  id?: string;
-  /** The type of tool that was called. */
-  toolType?: ToolType;
-  /** The tool call arguments. Example: {"arg1": "value1", "arg2": "value2"}. */
-  args?: Record<string, unknown>;
-}
-
-/** The output from a server-side `ToolCall` execution.
-
-This message contains the results of a tool invocation that was initiated by a
-`ToolCall` from the model. The client should pass this `ToolResponse` back to
-the API in a subsequent turn within a `Content` message, along with the
-corresponding `ToolCall`. */
-export class ToolResponse {
-  /** The identifier of the tool call this response is for. */
-  id?: string;
-  /** The type of tool that was called, matching the tool_type in the corresponding ToolCall. */
-  toolType?: ToolType;
-  /** The tool response. */
-  response?: Record<string, unknown>;
 }
 
 /** Extra metadata associated with the part for speech synthesis. */
@@ -2053,9 +2077,9 @@ Set this in `Part.document_metadata` or
 `FunctionResponsePart.document_metadata` when `inline_data` or `file_data`
 contains a document to configure static document preprocessing. */
 export declare interface DocumentMetadata {
-  /** 1-indexed inclusive start page. */
+  /** Optional. 1-indexed inclusive start page. */
   startPage?: number;
-  /** 1-indexed inclusive end page. */
+  /** Optional. 1-indexed inclusive end page. */
   endPage?: number;
   /** Content layers to return. If empty, defaults to [PAGE_IMAGE] when
       DocumentMetadata is set. When DocumentMetadata is not set, default
@@ -2069,11 +2093,9 @@ Set this in `Part.spreadsheet_metadata` or
 `FunctionResponsePart.spreadsheet_metadata` when `inline_data` or `file_data`
 contains a spreadsheet to configure static spreadsheet preprocessing. */
 export declare interface SpreadsheetMetadata {
-  /** The range of cells to extract, in A1 notation (e.g. "A1:D10").
-      If not set, the full occupied area of the sheet is used. */
+  /** Optional. The range of cells to extract, in A1 notation (e.g. "A1:D10"). If not set, the full occupied area of the sheet is used. */
   visibleCells?: string;
-  /** The 1-indexed index of the sheet to extract, in workbook order. If
-      not set, the first sheet is used. */
+  /** Optional. The 1-indexed index of the sheet to extract, in workbook order. If not set, all sheets are extracted. */
   sheetIndex?: number;
   /** Content layers to return. If empty, defaults to [DATA, FORMULAS]
       when SpreadsheetMetadata is set. */
@@ -2086,12 +2108,38 @@ Set this in `Part.audio_metadata` or `FunctionResponsePart.audio_metadata`
 when `inline_data` or `file_data` contains audio to configure static audio
 preprocessing. */
 export declare interface AudioMetadata {
-  /** The start offset of the audio, relative to the start of the audio
-      stream. */
+  /** Optional. The start offset of the audio, relative to the start of the audio stream. */
   startOffset?: string;
-  /** The end offset of the audio, relative to the start of the audio
-      stream. */
+  /** Optional. The end offset of the audio, relative to the start of the audio stream. */
   endOffset?: string;
+}
+
+/** Metadata describing how the model uses an input image. */
+export declare interface ImageMetadata {
+  /** Optional. How the model uses this image. */
+  referenceType?: ImageReferenceType;
+}
+
+/** A predicted server-side `ToolCall` returned from the model. This message contains information about a tool that the model wants to invoke. The client is NOT expected to execute this `ToolCall`. Instead, the client should pass this `ToolCall` back to the API in a subsequent turn within a `Content` message, along with the corresponding `ToolResponse`. */
+export declare interface ToolCall {
+  /** Optional. Unique identifier of the tool call. The server returns the tool response with the matching `id`. */
+  id?: string;
+  /** Optional. The type of tool that was called. */
+  toolType?: ToolType;
+  /** Optional. The tool call arguments. Example: {"arg1" : "value1", "arg2" : "value2" , ...} */
+  args?: Record<string, unknown>;
+  /** Optional. The name of the tool that was called. This field is not supported in Vertex AI. */
+  toolName?: string;
+}
+
+/** The output from a server-side `ToolCall` execution. This message contains the results of a tool invocation that was initiated by a `ToolCall` from the model. The client should pass this `ToolResponse` back to the API in a subsequent turn within a `Content` message, along with the corresponding `ToolCall`. */
+export class ToolResponse {
+  /** Optional. The identifier of the tool call this response is for. */
+  id?: string;
+  /** Optional. The type of tool that was called, matching the `tool_type` in the corresponding `ToolCall`. */
+  toolType?: ToolType;
+  /** Optional. The tool response. */
+  response?: Record<string, unknown>;
 }
 
 /** Information about a single recognized word. */
@@ -2191,7 +2239,7 @@ export declare interface FunctionCall {
 
 /** URI based data for function response. */
 export class FunctionResponseFileData {
-  /** Optional. Display name of the file data. Used to provide a label or filename to distinguish file datas. This field is only returned in PromptMessage for prompt management. It is currently used in the Gemini GenerateContent calls only when server side tools (code_execution, google_search, and url_context) are enabled. */
+  /** Optional. Display name of the file. Used to provide a label or filename to distinguish file data, and to reference the file from `FunctionResponse.response` (for example, via `{"$ref": ""}`). */
   displayName?: string;
   /** Required. URI. */
   fileUri?: string;
@@ -2204,7 +2252,7 @@ export class FunctionResponseBlob {
   /** Required. Raw bytes.
    * @remarks Encoded as base64 string. */
   data?: string;
-  /** Optional. Display name of the blob. Used to provide a label or filename to distinguish blobs. This field is only returned in PromptMessage for prompt management. It is currently used in the Gemini GenerateContent calls only when server side tools (code_execution, google_search, and url_context) are enabled. */
+  /** Optional. Display name of the blob. Used to provide a label or filename to distinguish blobs, and to reference the blob from `FunctionResponse.response` (for example, via `{"$ref": ""}`). */
   displayName?: string;
   /** Required. The IANA standard MIME type of the source data. */
   mimeType?: string;
@@ -2234,7 +2282,7 @@ export class FunctionResponsePart {
   fileData?: FunctionResponseFileData;
   /** Inline media bytes. */
   inlineData?: FunctionResponseBlob;
-  /** Optional. How the model processes this part's media for understanding. Only meaningful for video parts (`inline_data` or `file_data` with video mime). Non-video parts ignore this field. This field is not supported in Vertex AI. */
+  /** Optional. The strategy used by the model to process this part's media. This field is only meaningful for video parts (`inline_data` or `file_data` with a video MIME type). Non-video parts ignore this field. */
   mediaProcessing?: MediaProcessing;
   /** Media resolution for the input media. */
   mediaResolution?: PartMediaResolution;
@@ -2316,9 +2364,9 @@ export declare interface Part {
   /** Media resolution for the input media.
    */
   mediaResolution?: PartMediaResolution;
-  /** Server-side tool call. This field is populated when the model predicts a tool invocation that should be executed on the server. The client is expected to echo this message back to the API. */
+  /** Optional. Server-side tool call. This field is populated when the model predicts a tool invocation that should be executed on the server. The client is expected to echo this message back to the API. */
   toolCall?: ToolCall;
-  /** The output from a server-side ToolCall execution. This field is populated by the client with the results of executing the corresponding ToolCall. */
+  /** Optional. The output from a server-side `ToolCall` execution. This field is populated by the client with the results of executing the corresponding `ToolCall`. */
   toolResponse?: ToolResponse;
   /** Output only. The transcription of the audio part. */
   audioTranscription?: Transcription;
@@ -2345,7 +2393,7 @@ export declare interface Part {
   videoMetadata?: VideoMetadata;
   /** Custom metadata associated with the Part. Agents using genai.Part as content representation may need to keep track of the additional information. For example it can be name of a file/source from which the Part originates or a way to multiplex multiple Part streams. This field is not supported in Vertex AI. */
   partMetadata?: Record<string, unknown>;
-  /** Optional. How the model processes this part's media for understanding. Only meaningful for video parts (`inline_data` or `file_data` with video mime). Non-video parts ignore this field. */
+  /** Optional. The strategy used by the model to process this part's media. This field is only meaningful for video parts (`inline_data` or `file_data` with a video MIME type). Non-video parts ignore this field. */
   mediaProcessing?: MediaProcessing;
   /** Extra metadata associated with the part for speech synthesis, such
       as speaker and style. Only valid when `Part.data` is set to `text`. */
@@ -2359,6 +2407,8 @@ export declare interface Part {
   /** Audio metadata. The metadata should only be specified while the
       audio data is presented in inline_data or file_data. */
   audioMetadata?: AudioMetadata;
+  /** Optional. Metadata describing how the model uses an input image. Only valid on parts that contain an image. */
+  imageMetadata?: ImageMetadata;
 }
 /**
  * Creates a `Part` object from a `URI` string.
@@ -2545,7 +2595,7 @@ export declare interface HttpRetryOptions {
   /** Randomness factor for the delay. If not specified, default to 1.0. */
   jitter?: number;
   /** List of HTTP status codes that should trigger a retry.
-      If not specified, a default set of retryable codes (408, 429, and 5xx) may be used. */
+      If not specified, the default retryable codes are 408, 429, 500, 502, 503, 504, and 529. */
   httpStatusCodes?: number[];
 }
 
@@ -2563,7 +2613,7 @@ export declare interface HttpOptions {
   timeout?: number;
   /** Extra parameters to add to the request body.
       The structure must match the backend API's request structure.
-      - Gemini Enterprise Agent Platform backend API docs: https://cloud.google.com/vertex-ai/docs/reference/rest
+      - Gemini platform backend API docs: https://cloud.google.com/vertex-ai/docs/reference/rest
       - GeminiAPI backend API docs: https://aistudio.google.com/api-reference */
   extraBody?: Record<string, unknown>;
   /** HTTP retry options for the request. */
@@ -2691,14 +2741,14 @@ export declare interface AuthConfig {
 /** Grounding with Google Maps Places data (e.g. QueryPlaces). This is the default Google Maps grounding type when no other type is specified. This data type is not supported in Gemini API. */
 export declare interface GoogleMapsPlaces {}
 
-/** Grounding with Google Maps Routing APIs (ComputeRoutes and SearchAlongRoute). This data type is not supported in Gemini API. */
+/** Grounding with Google Maps Routing APIs (ComputeRoutes and SearchAlongRoute). Also enabled by default for Gemini 4 and later models when no grounding type is specified. This data type is not supported in Gemini API. */
 export declare interface GoogleMapsRouting {}
 
 /** Defines the types of Google Maps grounding that can be enabled and their configurations. This data type is not supported in Gemini API. */
 export declare interface GoogleMapsGroundingTypes {
   /** Optional. Enables grounding with Google Maps Places. This is the default grounding type when no `GroundingTypes` are specified. */
   places?: GoogleMapsPlaces;
-  /** Optional. Enables grounding with Google Maps Routing APIs (ComputeRoutes and SearchAlongRoute). */
+  /** Optional. Enables grounding with Google Maps Routing APIs (ComputeRoutes and SearchAlongRoute). Also enabled by default for Gemini 4 and later models when no `GroundingTypes` are specified. */
   routing?: GoogleMapsRouting;
 }
 
@@ -2708,7 +2758,7 @@ export declare interface GoogleMaps {
   authConfig?: AuthConfig;
   /** Deprecated. The Google Maps contextual widget behavior in Grounding with Google Maps is being deprecated; this field is planned for removal and no longer has any effect once removed. Optional. Whether to return a widget context token in the GroundingMetadata of the response. */
   enableWidget?: boolean;
-  /** Optional. Specifies the types of Google Maps grounding to enable. Defaults to `places` when unset. This field is not supported in Gemini API. */
+  /** Optional. Specifies the types of Google Maps grounding to enable. Defaults to `places` when unset, and to `places` and `routing` for Gemini 4 and later models. When set, only the listed types are enabled; for example, setting only `places` disables routing. This field is not supported in Gemini API. */
   groundingTypes?: GoogleMapsGroundingTypes;
 }
 
@@ -3095,7 +3145,7 @@ export declare interface SpeakerVoiceConfig {
 
 /** Configuration for a multi-speaker text-to-speech request. */
 export declare interface MultiSpeakerVoiceConfig {
-  /** Required. A list of configurations for the voices of the speakers. Exactly two speaker voice configurations must be provided. */
+  /** Required. A list of configurations for the voices of the speakers. Between two and ten speaker voice configurations must be provided. */
   speakerVoiceConfigs?: SpeakerVoiceConfig[];
 }
 
@@ -3155,12 +3205,16 @@ export declare interface ImageConfigImageOutputOptions {
 
 /** The image generation configuration to be used in GenerateContentConfig. */
 export declare interface ImageConfig {
-  /** Aspect ratio of the generated images. Supported values are
-      "1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9", and "21:9". */
+  /** Aspect ratio of the generated images. Supported values depend on
+      the model and include "1:1", "1:4", "4:1", "1:8", "8:1", "2:3", "3:2",
+      "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", and "21:9". Cannot be
+      specified when `image_size` is set to custom pixel dimensions. */
   aspectRatio?: string;
   /** Optional. Specifies the size of generated images. Supported
-      values are `1K`, `2K`, `4K`. If not specified, the model will use default
-      value `1K`. */
+      values depend on the model and include `512`, `1K`, `2K`, `4K`, `8K`, or
+      custom pixel dimensions in `<width>x<height>` format (for example,
+      `1024x1024`). Custom pixel dimensions cannot be combined with
+      `aspect_ratio`. If not specified, the model uses its default size. */
   imageSize?: string;
   /** Controls the generation of people. Supported values are:
       ALLOW_ALL, ALLOW_ADULT, ALLOW_NONE. */
@@ -3175,6 +3229,10 @@ export declare interface ImageConfig {
   imageOutputOptions?: ImageConfigImageOutputOptions;
   /** Optional. Controls whether prominent people (celebrities) generation is allowed. If used with personGeneration, personGeneration enum would take precedence. For instance, if ALLOW_NONE is set, all person generation would be blocked. If this field is unspecified, the default behavior is to allow prominent people. This field is not supported in Gemini API. */
   prominentPeople?: ProminentPeople;
+  /** Optional. Background transparency mode for generated images. */
+  background?: Background;
+  /** Optional. Optional image task. If not set, the model decides what to do from the prompt and input images. */
+  task?: ImageTask;
 }
 
 /** Configuration for persisting output assets to external storage. */
@@ -3254,7 +3312,7 @@ export declare interface ToolConfig {
   functionCallingConfig?: FunctionCallingConfig;
   /** Optional. Retrieval config. */
   retrievalConfig?: RetrievalConfig;
-  /** Optional. If true, the API response will include the server-side tool calls and responses within the `Content` message. This allows clients to observe the server's tool interactions. This field is not supported in Vertex AI. */
+  /** Optional. If true, the API response will include the server-side tool calls and responses within the `Content` message. This allows clients to observe the server's tool interactions. */
   includeServerSideToolInvocations?: boolean;
 }
 
@@ -3456,7 +3514,7 @@ export declare interface GenerateContentConfig {
    */
   imageConfig?: ImageConfig;
   /** Enables enhanced civic answers. It may not be available for all
-      models. This field is not supported in Gemini Enterprise Agent Platform.
+      models. This field is not supported in Gemini platform.
        */
   enableEnhancedCivicAnswers?: boolean;
   /** Settings for prompt and response sanitization using the Model Armor
@@ -3481,7 +3539,7 @@ export declare interface GenerateContentConfig {
   generationOutputConfig?: GenerationOutputConfig;
   /** Configures the logging behavior for a given request. If set, it
       takes precedence over the project-level logging config. This field is not
-      supported in Gemini Enterprise Agent Platform.
+      supported in Gemini platform.
        */
   store?: boolean;
 }
@@ -3936,16 +3994,6 @@ export declare interface Candidate {
   continuationToken?: string;
 }
 
-/** Content filter results for a prompt sent in the request. Note: This is sent only in the first stream chunk and only if no candidates were generated due to content violations. */
-export class GenerateContentResponsePromptFeedback {
-  /** Output only. The reason why the prompt was blocked. */
-  blockReason?: BlockedReason;
-  /** Output only. A readable message that explains the reason why the prompt was blocked. This field is not supported in Gemini API. */
-  blockReasonMessage?: string;
-  /** Output only. A list of safety ratings for the prompt. There is one rating per category. */
-  safetyRatings?: SafetyRating[];
-}
-
 /** Represents a breakdown of token usage by modality. This message is used in CountTokensResponse and GenerateContentResponse.UsageMetadata to provide a detailed view of how many tokens are used by each modality (e.g., text, image, video) in a request. This is particularly useful for multimodal models, allowing you to track and manage token consumption for billing and quota purposes. */
 export declare interface ModalityTokenCount {
   /** The modality that this token count applies to. */
@@ -3954,7 +4002,7 @@ export declare interface ModalityTokenCount {
   tokenCount?: number;
 }
 
-/** Usage metadata about the content generation request and response. This message provides a detailed breakdown of token usage and other relevant metrics. This data type is not supported in Gemini API. */
+/** Usage metadata about the content generation request and response. */
 export class GenerateContentResponseUsageMetadata {
   /** Output only. A detailed breakdown of the token count for each modality in the cached content. */
   cacheTokensDetails?: ModalityTokenCount[];
@@ -3978,8 +4026,20 @@ export class GenerateContentResponseUsageMetadata {
   totalTokenCount?: number;
   /** Output only. The traffic type for this request. */
   trafficType?: TrafficType;
+  /** Output only. Service tier of the request. */
+  serviceTier?: ServiceTier;
   /** Output only. The prompt token count from the initial request prior to any continuation hops. */
   initialPromptTokenCount?: number;
+}
+
+/** Content filter results for a prompt sent in the request. Note: This is sent only in the first stream chunk and only if no candidates were generated due to content violations. */
+export class GenerateContentResponsePromptFeedback {
+  /** Output only. The reason why the prompt was blocked. */
+  blockReason?: BlockedReason;
+  /** Output only. A readable message that explains the reason why the prompt was blocked. This field is not supported in Gemini API. */
+  blockReasonMessage?: string;
+  /** Output only. A list of safety ratings for the prompt. There is one rating per category. */
+  safetyRatings?: SafetyRating[];
 }
 
 /** The status of the underlying model. This is used to indicate the stage of the underlying model and the retirement time if applicable. This data type is not supported in Vertex AI. */
@@ -4332,19 +4392,19 @@ export declare interface EmbedContentConfig {
       using the earlier model (`models/embedding-001`).
        */
   outputDimensionality?: number;
-  /** Gemini Enterprise Agent Platform only. The MIME type of the input.
+  /** Gemini platform only. The MIME type of the input.
    */
   mimeType?: string;
-  /** Gemini Enterprise Agent Platform only. Whether to silently truncate inputs longer than
+  /** Gemini platform only. Whether to silently truncate inputs longer than
       the max sequence length. If this option is set to false, oversized inputs
       will lead to an INVALID_ARGUMENT error, similar to other text APIs.
        */
   autoTruncate?: boolean;
-  /** Gemini Enterprise Agent Platform only. Whether to enable OCR for document content.
+  /** Gemini platform only. Whether to enable OCR for document content.
       Only applicable to Gemini Embedding 2 models.
        */
   documentOcr?: boolean;
-  /** Gemini Enterprise Agent Platform only. Whether to extract audio from video content.
+  /** Gemini platform only. Whether to extract audio from video content.
       Only applicable to Gemini Embedding 2 models.
        */
   audioTrackExtraction?: boolean;
@@ -4361,7 +4421,7 @@ export declare interface EmbedContentParametersPrivate {
   /** The single content to embed. Only the `parts.text` fields will be counted.
    */
   content?: ContentUnion;
-  /** The Gemini Enterprise Agent Platform embedding API to use.
+  /** The Gemini platform embedding API to use.
    */
   embeddingApiType?: EmbeddingApiType;
   /** The multiple contents to embed.
@@ -4374,14 +4434,14 @@ export declare interface EmbedContentParametersPrivate {
 
 /** Statistics of the input text associated with the result of content embedding. */
 export declare interface ContentEmbeddingStatistics {
-  /** Gemini Enterprise Agent Platform only. If the input text was truncated due to having
+  /** Gemini platform only. If the input text was truncated due to having
       a length longer than the allowed maximum input.
        */
   truncated?: boolean;
-  /** Gemini Enterprise Agent Platform only. Number of tokens of the input text.
+  /** Gemini platform only. Number of tokens of the input text.
    */
   tokenCount?: number;
-  /** Gemini Enterprise Agent Platform only. List of modalities and their token count for the input content.
+  /** Gemini platform only. List of modalities and their token count for the input content.
    */
   tokensDetails?: ModalityTokenCount[];
 }
@@ -4391,15 +4451,15 @@ export declare interface ContentEmbedding {
   /** A list of floats representing an embedding.
    */
   values?: number[];
-  /** Gemini Enterprise Agent Platform only. Statistics of the input text associated with this
+  /** Gemini platform only. Statistics of the input text associated with this
       embedding.
        */
   statistics?: ContentEmbeddingStatistics;
 }
 
-/** Request-level metadata for the Gemini Enterprise Agent Platform Embed Content API. */
+/** Request-level metadata for the Gemini platform Embed Content API. */
 export declare interface EmbedContentMetadata {
-  /** Gemini Enterprise Agent Platform only. The total number of billable characters included
+  /** Gemini platform only. The total number of billable characters included
       in the request.
        */
   billableCharacterCount?: number;
@@ -4441,7 +4501,7 @@ export class EmbedContentResponse {
       the batch request.
        */
   embeddings?: ContentEmbedding[];
-  /** Gemini Enterprise Agent Platform only. Metadata about the request.
+  /** Gemini platform only. Metadata about the request.
    */
   metadata?: EmbedContentMetadata;
   /** Whether the input content was truncated before generating the embedding. This field is not supported in Gemini API. */
@@ -5405,9 +5465,7 @@ export declare interface Operation<T> {
 }
 
 /** A video generation operation. */
-export class GenerateVideosOperation
-  implements Operation<GenerateVideosResponse>
-{
+export class GenerateVideosOperation implements Operation<GenerateVideosResponse> {
   /** The server-assigned name, which is only unique within the same service that originally returns it. If you use the default HTTP mapping, the `name` should be a resource name ending with `operations/{unique_id}`. */
   name?: string;
   /** Service-specific metadata associated with the operation. It typically contains progress information and common metadata such as create time. Some services might not provide such metadata.  Any method that returns a long-running operation should document the metadata type, if any. */
@@ -6203,6 +6261,26 @@ export declare interface VeoTuningSpec {
   validationDatasetUri?: string;
 }
 
+/** Hyperparameters for Omni LoRA tuning. This data type is not supported in Gemini API. */
+export declare interface OmniHyperParameters {
+  /** Optional. Adapter size for Omni LoRA tuning. */
+  adapterSize?: AdapterSize;
+  /** Optional. Number of complete passes the model makes over the entire training dataset during training. */
+  epochCount?: string;
+  /** Optional. Multiplier for adjusting the default learning rate. */
+  learningRateMultiplier?: number;
+  /** Optional. The tuning task for Omni LoRA tuning. */
+  tuningTask?: TuningTask;
+}
+
+/** Tuning Spec for Omni LoRA Model Tuning. This data type is not supported in Gemini API. */
+export declare interface OmniLoraTuningSpec {
+  /** Optional. Hyperparameters for Omni LoRA tuning. */
+  hyperParameters?: OmniHyperParameters;
+  /** Required. Cloud Storage path to the file containing training dataset for Omni LoRA tuning. The dataset must be formatted as a JSONL file. */
+  trainingDatasetUri?: string;
+}
+
 /** A tuning job. */
 export declare interface TuningJob {
   /** Used to retain the full HTTP response. */
@@ -6272,6 +6350,8 @@ export declare interface TuningJob {
   veoTuningSpec?: VeoTuningSpec;
   /** Output only. The Cloud Storage metrics URI associated with this TuningJob. */
   gcsMetricsUri?: string;
+  /** Optional. Tuning Spec for Omni LoRA Tuning. */
+  omniLoraTuningSpec?: OmniLoraTuningSpec;
 }
 
 /** Configuration for the list tuning jobs method. */
@@ -6344,7 +6424,7 @@ export declare interface TuningExample {
 export declare interface TuningDataset {
   /** GCS URI of the file containing training dataset in JSONL format. */
   gcsUri?: string;
-  /** The resource name of the Gemini Enterprise Agent Platform (previously known as Vertex AI) Multimodal Dataset that is used as training dataset. Example: 'projects/my-project-id-or-number/locations/my-location/datasets/my-dataset-id'. */
+  /** The resource name of the Gemini platform (previously known as Vertex AI) Multimodal Dataset that is used as training dataset. Example: 'projects/my-project-id-or-number/locations/my-location/datasets/my-dataset-id'. */
   vertexDatasetResource?: string;
   /** Inline examples with simple input/output text. */
   examples?: TuningExample[];
@@ -6353,7 +6433,7 @@ export declare interface TuningDataset {
 export declare interface TuningValidationDataset {
   /** GCS URI of the file containing validation dataset in JSONL format. */
   gcsUri?: string;
-  /** The resource name of the Gemini Enterprise Agent Platform (previously known as Vertex AI) Multimodal Dataset that is used as validation dataset. Example: 'projects/my-project-id-or-number/locations/my-location/datasets/my-dataset-id'. */
+  /** The resource name of the Gemini platform (previously known as Vertex AI) Multimodal Dataset that is used as validation dataset. Example: 'projects/my-project-id-or-number/locations/my-location/datasets/my-dataset-id'. */
   vertexDatasetResource?: string;
 }
 
@@ -6388,9 +6468,9 @@ export declare interface CreateTuningJobConfig {
   adapterSize?: AdapterSize;
   /** Tuning mode for tuning. */
   tuningMode?: TuningMode;
-  /** Custom base model for tuning. This is only supported for OSS models in Gemini Enterprise Agent Platform. */
+  /** Custom base model for tuning. This is only supported for OSS models in Gemini platform. */
   customBaseModel?: string;
-  /** The batch size hyperparameter for tuning. This is only supported for OSS models in Gemini Enterprise Agent Platform. */
+  /** The batch size hyperparameter for tuning. This is only supported for OSS models in Gemini platform. */
   batchSize?: number;
   /** The learning rate for tuning. OSS models only. Mutually exclusive with learning_rate_multiplier. */
   learningRate?: number;
@@ -7476,7 +7556,7 @@ export declare interface BatchJob {
   createTime?: string;
   /** Output only. Time when the Job for the first time entered the `JOB_STATE_RUNNING` state. */
   startTime?: string;
-  /** The time when the BatchJob was completed. This field is for Gemini Enterprise Agent Platform only.
+  /** The time when the BatchJob was completed. This field is for Gemini platform only.
    */
   endTime?: string;
   /** The time when the BatchJob was last updated.
@@ -7485,7 +7565,7 @@ export declare interface BatchJob {
   /** The name of the model that produces the predictions via the BatchJob.
    */
   model?: string;
-  /** Configuration for the input data. This field is for Gemini Enterprise Agent Platform only.
+  /** Configuration for the input data. This field is for Gemini platform only.
    */
   src?: BatchJobSource;
   /** Configuration for the output data.
@@ -7494,7 +7574,7 @@ export declare interface BatchJob {
   /** Information further describing the output of this job. Output only.
    */
   outputInfo?: BatchJobOutputInfo;
-  /** Statistics on completed and failed prediction instances. This field is for Gemini Enterprise Agent Platform only.
+  /** Statistics on completed and failed prediction instances. This field is for Gemini platform only.
    */
   completionStats?: CompletionStats;
 }
@@ -8219,8 +8299,7 @@ export declare interface OperationFromAPIResponseParameters {
  *
  * @deprecated This interface will be deprecated. Please use `ThinkingConfig` instead.
  */
-export declare interface GenerationConfigThinkingConfig
-  extends ThinkingConfig {}
+export declare interface GenerationConfigThinkingConfig extends ThinkingConfig {}
 
 /** Generates the parameters for the private registerFiles method. */
 export declare interface RegisterFilesParameters {
@@ -8629,7 +8708,7 @@ If included the server will send SessionResumptionUpdate messages. */
   /** Config for translation. */
   translationConfig?: TranslationConfig;
   /** Labels with user-defined metadata for the session. In Gemini
-      Enterprise Agent Platform, they are used for billing and reporting. */
+      platform, they are used for billing and reporting. */
   labels?: Record<string, string>;
 }
 
@@ -9072,9 +9151,7 @@ export class UploadToFileSearchStoreResponse {
 }
 
 /** Long-running operation for uploading a file to a FileSearchStore. */
-export class UploadToFileSearchStoreOperation
-  implements Operation<UploadToFileSearchStoreResponse>
-{
+export class UploadToFileSearchStoreOperation implements Operation<UploadToFileSearchStoreResponse> {
   /** The server-assigned name, which is only unique within the same service that originally returns it. If you use the default HTTP mapping, the `name` should be a resource name ending with `operations/{unique_id}`. */
   name?: string;
   /** Service-specific metadata associated with the operation. It typically contains progress information and common metadata such as create time. Some services might not provide such metadata.  Any method that returns a long-running operation should document the metadata type, if any. */

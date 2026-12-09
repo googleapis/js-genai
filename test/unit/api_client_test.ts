@@ -32,6 +32,14 @@ const fetch500Options = {
   url: 'some-url',
 };
 
+const fetch529Options = {
+  status: 529,
+  statusText: 'Overloaded',
+  ok: false,
+  headers: {'Content-Type': 'application/json'},
+  url: 'some-url',
+};
+
 const fetch400Options = {
   status: 400,
   statusText: 'Bad Request',
@@ -1009,6 +1017,34 @@ describe('ApiClient', () => {
           expect(e.name).toEqual('ApiError');
         });
       expect(fetchSpy).toHaveBeenCalledTimes(5); // Default retry attempts is 5.
+    });
+
+    it('should retry a 529 status by default', async () => {
+      const client = new ApiClient({
+        auth: new FakeAuth(),
+        project: 'vertex-project',
+        location: 'vertex-location',
+        vertexai: true,
+        apiVersion: 'v1beta1',
+        // `httpStatusCodes` is intentionally unset so the default list applies.
+        httpOptions: {
+          retryOptions: {attempts: 3, ...noBackoff},
+        },
+        uploader: new CrossUploader(),
+        downloader: new CrossDownloader(),
+      });
+      const fetchSpy = spyOn(global, 'fetch').and.callFake(
+        freshResponses({'error': 'Overloaded'}, fetch529Options),
+      );
+      let caught: {name?: string; status?: number} | undefined;
+      await client
+        .request({path: 'test-path', httpMethod: 'POST'})
+        .catch((e) => {
+          caught = e;
+        });
+      expect(caught?.name).toEqual('ApiError');
+      expect(caught?.status).toEqual(529);
+      expect(fetchSpy).toHaveBeenCalledTimes(3);
     });
 
     it('should honor per-request retryOptions over client-level ones', async () => {

@@ -48,7 +48,7 @@ export interface GoogleGenAIOptions {
    * Optional. Determines whether to use the Vertex AI or the Gemini API.
    *
    * @remarks
-   * When true, the {@link https://cloud.google.com/vertex-ai/docs/reference/rest | Gemini Enterprise Agent Platform API} will used.
+   * When true, the {@link https://cloud.google.com/vertex-ai/docs/reference/rest | Gemini platform API} will used.
    * When false, the {@link https://aistudio.google.com/api-reference | Gemini API} will be used.
    * When both enterprise and vertexai are set, and they have different values,
    * an Error will be thrown.
@@ -57,7 +57,7 @@ export interface GoogleGenAIOptions {
    */
   enterprise?: boolean;
   /**
-   * Optional. Determines whether to use the Vertex AI (now Gemini Enterprise Agent Platform) or the Gemini API.
+   * Optional. Determines whether to use the Vertex AI (now Gemini platform) or the Gemini API.
    * The `enterprise` flag is recommended instead.
    *
    * @remarks

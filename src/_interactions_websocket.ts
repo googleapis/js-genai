@@ -204,12 +204,13 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+const RECONNECTION_EVENT_TYPE = 'interaction.requires_reconnection';
+
 function isTerminalServerEvent(eventType: string): boolean {
   return (
     eventType === 'interaction.completed' ||
     eventType === 'interaction.canceled' ||
-    eventType === 'interaction.cancelled' ||
-    eventType === 'reconnection_required'
+    eventType === 'interaction.cancelled'
   );
 }
 
@@ -383,6 +384,7 @@ export class InteractionBaseConnection<
   private socket?: WebSocket & {flush?(): Promise<void>};
   private detached = false;
   private terminal = false;
+  private reconnectionRequested = false;
   private receiving = false;
   private pendingClose?: Promise<void>;
   private connectionError?: APIConnectionError;
@@ -438,6 +440,9 @@ export class InteractionBaseConnection<
         return;
       }
       const eventType = candidate['event_type'];
+      if (eventType === RECONNECTION_EVENT_TYPE) {
+        this.reconnectionRequested = true;
+      }
       this.queue.push(candidate as TServerEvent);
       if (isTerminalServerEvent(eventType)) {
         this.finishTerminal();
@@ -501,10 +506,20 @@ export class InteractionBaseConnection<
     this.closeSocket();
   }
 
+  protected isNormalReconnectionClose(code: number): boolean {
+    return code === 1000;
+  }
+
   /** @internal */
   handleClose(code = 1006): void {
     if (this.detached || this.terminal) {
       this.queue.end();
+    } else if (
+      this.reconnectionRequested &&
+      this.isNormalReconnectionClose(code) &&
+      !this.connectionError
+    ) {
+      this.markTerminal();
     } else if (!this.connectionError) {
       this.connectionError = this.newConnectionError({
         message: `The live interaction connection closed with code ${code}.`,
