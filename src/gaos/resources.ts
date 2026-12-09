@@ -11,6 +11,7 @@
  */
 
 import type { AgentConfig as AgentConfig$Import } from "./models/agents/agent-config.js";
+import type { AgentEnvironment as AgentEnvironment$Import } from "./models/agents/agent-environment.js";
 import type { AgentListResponse as AgentListResponse$Import } from "./models/agents/agent-list-response.js";
 import type { AgentTemplateCreateParams as AgentTemplateCreateParams$Import } from "./models/agents/agent-template-create-params.js";
 import type { AgentTemplateListResponse as AgentTemplateListResponse$Import } from "./models/agents/agent-template-list-response.js";
@@ -300,6 +301,7 @@ type AgentConfig$ = AgentConfig$Import;
 type AgentCreateParams$ = CreateAgentParams$Import;
 type AgentDeleteParams$ = DeleteAgentParams$Import;
 type AgentDeleteResponse$ = Empty$Import;
+type AgentEnvironment$ = AgentEnvironment$Import;
 type AgentGetParams$ = GetAgentParams$Import;
 type AgentListParams$ = ListAgentsParams$Import;
 type AgentListResponse$ = AgentListResponse$Import;
@@ -633,6 +635,7 @@ export type AgentConfig = AgentConfig$;
 export type AgentCreateParams = AgentCreateParams$;
 export type AgentDeleteParams = AgentDeleteParams$;
 export type AgentDeleteResponse = AgentDeleteResponse$;
+export type AgentEnvironment = AgentEnvironment$;
 export type AgentGetParams = AgentGetParams$;
 export type AgentListParams = AgentListParams$;
 export type AgentListResponse = AgentListResponse$;
@@ -930,6 +933,7 @@ export declare namespace Agents {
   export type AgentCreateParams = AgentCreateParams$;
   export type AgentDeleteParams = AgentDeleteParams$;
   export type AgentDeleteResponse = AgentDeleteResponse$;
+  export type AgentEnvironment = AgentEnvironment$;
   export type AgentGetParams = AgentGetParams$;
   export type AgentListParams = AgentListParams$;
   export type AgentListResponse = AgentListResponse$;

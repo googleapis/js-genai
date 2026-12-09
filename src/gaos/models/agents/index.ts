@@ -11,6 +11,7 @@
  */
 
 export * from "./agent-config.js";
+export * from "./agent-environment.js";
 export * from "./agent-list-response.js";
 export * from "./agent-template-create-params.js";
 export * from "./agent-template-list-response.js";
