@@ -872,6 +872,51 @@ describe('live', () => {
     expect(session).toBeDefined();
   });
 
+  it('connect with MCP tools should not mutate the client headers', async () => {
+    const apiClient = new ApiClient({
+      auth: new FakeAuth(),
+      apiKey: 'test-api-key',
+      uploader: new CrossUploader(),
+      downloader: new CrossDownloader(),
+    });
+    const websocketFactory = new FakeWebSocketFactory();
+    const live = new Live(apiClient, new FakeAuth(), websocketFactory);
+    const originalApiClientHeader = apiClient.getHeaders()['x-goog-api-client'];
+
+    const sentApiClientHeaders: string[] = [];
+    spyOn(websocketFactory, 'create').and.callFake(
+      (url, headers, callbacks) => {
+        sentApiClientHeaders.push(headers['x-goog-api-client']);
+        return new FakeWebSocket(url, headers, callbacks);
+      },
+    );
+
+    const callableTool = mcpToTool(await spinUpPrintingServer(), {
+      behavior: types.Behavior.NON_BLOCKING,
+    });
+    for (let i = 0; i < 2; i++) {
+      await live.connect({
+        model: 'models/gemini-live-2.5-flash-preview',
+        config: {
+          tools: [callableTool],
+        },
+        callbacks: {
+          onmessage: function (e: types.LiveServerMessage) {
+            void e;
+          },
+        },
+      });
+    }
+
+    expect(apiClient.getHeaders()['x-goog-api-client']).toBe(
+      originalApiClientHeader,
+    );
+    expect(sentApiClientHeaders.length).toBe(2);
+    for (const header of sentApiClientHeaders) {
+      expect(header.split('mcp_used/').length - 1).toBe(1);
+    }
+  });
+
   it('session should return goAway message', async () => {
     const apiClient = new ApiClient({
       auth: new FakeAuth(),
