@@ -24,10 +24,6 @@ export enum DocumentMetadataContentLayer {
    * Rendered page images.
    */
   PAGE_IMAGE = 'PAGE_IMAGE',
-  /**
-   * Extracted page text.
-   */
-  PAGE_TEXT = 'PAGE_TEXT',
 }
 
 /** SpreadsheetMetadataContentLayer */
@@ -48,6 +44,10 @@ export enum SpreadsheetMetadataContentLayer {
    * A rendered image of the sheet.
    */
   VISUAL = 'VISUAL',
+  /**
+   * Test additive last enum member.
+   */
+  ZEBRA_TEST = 'ZEBRA_TEST',
 }
 
 /** The strategy used by the model to process this part's media. This field is only meaningful for video parts (`inline_data` or `file_data` with a video MIME type). Non-video parts ignore this field. */
