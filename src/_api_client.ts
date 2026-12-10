@@ -616,6 +616,7 @@ export class ApiClient {
       requestInit,
       patchedHttpOptions,
       url.toString(),
+      request.httpMethod,
     );
     return this.unaryApiCall(
       url,
@@ -680,11 +681,14 @@ export class ApiClient {
       url.searchParams.set('alt', 'sse');
     }
     let requestInit: RequestInit = {};
-    requestInit.body = request.body;
+    if (request.httpMethod !== 'GET') {
+      requestInit.body = request.body;
+    }
     requestInit = await this.includeExtraHttpOptionsToRequestInit(
       requestInit,
       patchedHttpOptions,
       url.toString(),
+      request.httpMethod,
     );
     return this.streamApiCall(
       url,
@@ -701,6 +705,7 @@ export class ApiClient {
     requestInit: RequestInit,
     httpOptions: types.HttpOptions,
     url: string,
+    httpMethod?: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   ): Promise<RequestInit> {
     if (
       isNodeRuntime() &&
@@ -710,7 +715,12 @@ export class ApiClient {
       (requestInit as Record<string, unknown>)['dispatcher'] =
         createUndiciNoTimeoutDispatcher();
     }
-    if (httpOptions && httpOptions.extraBody !== null) {
+    if (
+      httpOptions &&
+      httpOptions.extraBody !== null &&
+      httpMethod !== 'GET' &&
+      httpMethod !== 'DELETE'
+    ) {
       includeExtraBodyToRequestInit(
         requestInit,
         httpOptions.extraBody as Record<string, unknown>,
