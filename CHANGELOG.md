@@ -2,6 +2,18 @@
 
 
 
+## [3.9.0](https://github.com/googleapis/js-genai/compare/v3.8.0...v3.9.0) (2026-12-09)
+
+
+### Features
+
+* Add language_code to AudioTranscription and WordInfo ([ac0446e](https://github.com/googleapis/js-genai/commit/ac0446e7fea9f10c0a596212bae161310c17a0fc))
+* expose `Agent.environment`, `Agent.environment_id`, and `AgentEnvironment` in the GenAI SDKs ([89e9b52](https://github.com/googleapis/js-genai/commit/89e9b52e90e14859ce8a14f7add5cc6f25c5bd82))
+* expose cache_control on GenerateContentConfig ([73028c0](https://github.com/googleapis/js-genai/commit/73028c0c541a7b13ab106e1f4dce1bb94520262d))
+* **interactions:** add request-level cache_control (mode = off) support ([e5cadd6](https://github.com/googleapis/js-genai/commit/e5cadd6bde8735e466c4be8ad2cd723f58a61793))
+* **live:** expose historyConfig on LiveConnectConfig ([18f80c3](https://github.com/googleapis/js-genai/commit/18f80c32605c118e30afb6e77e80a221f828b430))
+* update discovery doc ([3947e11](https://github.com/googleapis/js-genai/commit/3947e1154537ea4a5d6c3af4c8ba053230aa0832))
+
 ## [3.8.0](https://github.com/googleapis/js-genai/compare/v3.7.0...v3.8.0) (2026-12-08)
 
 
