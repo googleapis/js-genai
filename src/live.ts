@@ -139,7 +139,9 @@ export class Live {
     const websocketBaseUrl = this.apiClient.getWebsocketBaseUrl();
     const apiVersion = this.apiClient.getApiVersion();
     let url: string;
-    const clientHeaders = this.apiClient.getHeaders();
+    // Copy so that per-connection headers (e.g. MCP usage) do not leak into
+    // the client's shared headers.
+    const clientHeaders = {...this.apiClient.getHeaders()};
     if (
       params.config &&
       params.config.tools &&
