@@ -8,6 +8,7 @@ import type {Tool as McpTool} from '@modelcontextprotocol/sdk/types';
 
 import {ApiClient} from './_api_client.js';
 import * as baseTransformers from './_base_transformers.js';
+import {validateUrlPathParameter} from './_common.js';
 import * as types from './types.js';
 
 export function tModel(apiClient: ApiClient, model: string | unknown): string {
@@ -691,8 +692,17 @@ export function tFileName(
     }
     name = match[0];
   } else if (name.startsWith('files/')) {
-    name = name.split('files/')[1];
+    name = name.slice('files/'.length);
   }
+
+  if (!name) {
+    throw new Error(`Invalid file name: ${name}`);
+  }
+  validateUrlPathParameter('file', name);
+  if (name.includes('/') || name.includes('%') || name.includes(':')) {
+    throw new Error(`Invalid file name: ${name}`);
+  }
+
   return name;
 }
 

@@ -6,6 +6,46 @@
 
 export class BaseModule {}
 
+export function validateUrlPathParameter(
+  paramName: string,
+  value: string,
+): void {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    const c = value[i];
+    if (
+      code <= 0x20 ||
+      code === 0x7f ||
+      c === '?' ||
+      c === '#' ||
+      c === '&' ||
+      c === '\\' ||
+      c === '{' ||
+      c === '}'
+    ) {
+      throw new Error(
+        `Invalid URL path parameter '${paramName}': contains disallowed character.`,
+      );
+    }
+  }
+  const lower = value.toLowerCase();
+  for (const seq of ['%2f', '%5c', '%3f', '%23', '%00', '%25']) {
+    if (lower.includes(seq)) {
+      throw new Error(
+        `Invalid URL path parameter '${paramName}': contains disallowed percent-encoded sequence.`,
+      );
+    }
+  }
+  for (const segment of lower.split('/')) {
+    const baseSegment = segment.split(';', 1)[0].replace(/%2e/g, '.');
+    if (baseSegment === '.' || baseSegment === '..') {
+      throw new Error(
+        `Invalid URL path parameter '${paramName}': path traversal is not allowed.`,
+      );
+    }
+  }
+}
+
 export function formatMap(
   templateString: string,
   valueMap?: Record<string, unknown>,
@@ -18,7 +58,10 @@ export function formatMap(
     if (valueMap && Object.prototype.hasOwnProperty.call(valueMap, key)) {
       const value = valueMap[key];
       // Convert the value to a string if it's not a string already
-      return value !== undefined && value !== null ? String(value) : '';
+      const strValue =
+        value !== undefined && value !== null ? String(value) : '';
+      validateUrlPathParameter(key, strValue);
+      return strValue;
     } else if (key === 'api_version') {
       return match;
     } else {

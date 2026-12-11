@@ -100,6 +100,75 @@ export class FileSearchStores extends BaseModule {
     );
   }
 
+  private validateMediaPath(uri: string): string {
+    if (!uri) {
+      throw new Error(
+        `Invalid uri format: ${uri}. Expected to contain /media/`,
+      );
+    }
+    if (uri.startsWith('//')) {
+      throw new Error(`Invalid uri format (unexpected authority): ${uri}`);
+    }
+
+    let parsedUri: URL;
+    try {
+      parsedUri = new URL(uri, 'http://dummy.com');
+    } catch {
+      throw new Error(`Invalid uri format: ${uri}`);
+    }
+    if (parsedUri.protocol !== 'http:' && parsedUri.protocol !== 'https:') {
+      throw new Error(`Invalid uri scheme: ${uri}`);
+    }
+
+    let rawPath = uri;
+    const queryOrHashIdx = rawPath.search(/[?#]/);
+    if (queryOrHashIdx >= 0) {
+      rawPath = rawPath.slice(0, queryOrHashIdx);
+    }
+    if (/^https?:/i.test(rawPath)) {
+      if (!/^https?:\/\//i.test(rawPath)) {
+        throw new Error(`Invalid uri format: ${uri}`);
+      }
+      const afterScheme = rawPath.replace(/^https?:\/\//i, '');
+      const firstSlash = afterScheme.indexOf('/');
+      rawPath = firstSlash >= 0 ? afterScheme.slice(firstSlash) : '';
+    }
+    if (!rawPath) {
+      throw new Error(`Invalid uri format (no path): ${uri}`);
+    }
+
+    common.validateUrlPathParameter('uri', rawPath);
+    let path: string;
+    try {
+      path = decodeURIComponent(rawPath);
+    } catch {
+      throw new Error(`Invalid uri format: ${uri}`);
+    }
+    common.validateUrlPathParameter('uri', path);
+    if (path.includes('%')) {
+      throw new Error(
+        `Invalid uri format (disallowed character in path): ${uri}`,
+      );
+    }
+
+    if (path.startsWith('/')) {
+      path = path.slice(1);
+    }
+    if (
+      !path ||
+      path.startsWith('/') ||
+      path.endsWith('/') ||
+      path.includes('//') ||
+      !path.includes('/media/')
+    ) {
+      throw new Error(
+        `Invalid uri format: ${uri}. Expected to contain /media/`,
+      );
+    }
+
+    return path;
+  }
+
   /**
    * Downloads media using a Media ID or URI.
    * This method is only supported in the Gemini Developer client.
@@ -118,17 +187,8 @@ export class FileSearchStores extends BaseModule {
       );
     }
 
+    const pathname = this.validateMediaPath(uri);
     const parsedUri = new URL(uri, 'http://dummy.com');
-    let pathname = parsedUri.pathname;
-    if (pathname.startsWith('/')) {
-      pathname = pathname.slice(1);
-    }
-
-    if (!pathname.includes('/media/')) {
-      throw new Error(
-        `Invalid uri format: ${uri}. Expected to contain /media/`,
-      );
-    }
 
     const queryParams: Record<string, string> = {};
     parsedUri.searchParams.forEach((value, key) => {
