@@ -1619,6 +1619,25 @@ describe('tFileName', () => {
   it('generated video file with no uri', () => {
     expect(tFileName({video: {uri: undefined}})).toEqual(undefined);
   });
+
+  it('file object with both name and uri preserves name including dashes', () => {
+    const fileId = 'batch-n9om2rexj6qkyq3cjs0g98fuq5c15j';
+    expect(
+      tFileName({
+        name: `files/${fileId}`,
+        uri: `https://generativelanguage.googleapis.com/v1beta/files/${fileId}`,
+      }),
+    ).toEqual(fileId);
+  });
+
+  it('video or file URI with dashes extracts full file ID', () => {
+    const fileId = 'batch-n9om2rexj6qkyq3cjs0g98fuq5c15j';
+    expect(
+      tFileName({
+        uri: `https://generativelanguage.googleapis.com/v1beta/files/${fileId}:download?alt=media`,
+      }),
+    ).toEqual(fileId);
+  });
 });
 
 describe('embedding transformers', () => {
