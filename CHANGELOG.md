@@ -2,6 +2,18 @@
 
 
 
+## [3.10.0](https://github.com/googleapis/js-genai/compare/v3.9.0...v3.10.0) (2026-12-11)
+
+
+### Features
+
+* sync Speakeasy OpenAPI generator to v2.973.0 and regenerate SDKs ([2143e78](https://github.com/googleapis/js-genai/commit/2143e786b264a28c2bb4da04f9d42f5f14e141fb))
+
+
+### Bug Fixes
+
+* validate URL path parameters in template formatting, Files, and downloadMedia ([a11cf4e](https://github.com/googleapis/js-genai/commit/a11cf4e586fca60afe848b6dd1d3403877e03e7e))
+
 ## [3.9.0](https://github.com/googleapis/js-genai/compare/v3.8.0...v3.9.0) (2026-12-09)
 
 
