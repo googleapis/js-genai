@@ -609,4 +609,50 @@ describe('Environments Lifecycle', () => {
       await once(server, 'close');
     }
   });
+
+  it('rejects path traversal in files download and upload', async () => {
+    const ai = new GoogleGenAI({apiKey: 'test-api-key'});
+    const fetchSpy = spyOn(global, 'fetch');
+    const invalidCases: Array<[string, string]> = [
+      ['env_123', '../../models'],
+      ['env_123', 'src/../../../v1beta/files'],
+      ['env_123', 'src/%2e%2e/secret'],
+      ['env_123', 'src/..;foo/bar'],
+      ['env_123', 'src\\..\\secret'],
+      ['env_123', 'src/main.py?extra=1'],
+      ['env_123', 'src/main.py#frag'],
+      ['env_123', 'src/{api_version}/main.py'],
+      ['env_123', 'src/main.py\n'],
+      ['env_123', 'src//main.py'],
+      ['env_123', 'src/./main.py'],
+      ['env_123', 'src/'],
+      ['env_123', '/'],
+      ['env_123', ''],
+      ['', 'src/main.py'],
+      ['environments/', 'src/main.py'],
+      ['../other', 'src/main.py'],
+      ['..;foo', 'src/main.py'],
+      ['env_123/extra', 'src/main.py'],
+      ['env_123?x=1', 'src/main.py'],
+      ['{path}', 'src/main.py'],
+      ['env\n1', 'src/main.py'],
+    ];
+
+    for (const [environment, path] of invalidCases) {
+      const ctx = `${JSON.stringify(environment)}, ${JSON.stringify(path)}`;
+      await expectAsync(ai.environments.files.download({environment, path}))
+        .withContext(`download(${ctx})`)
+        .toBeRejectedWithError();
+      await expectAsync(
+        ai.environments.files.upload({
+          environment,
+          path,
+          file: new Uint8Array([1, 2, 3]),
+        }),
+      )
+        .withContext(`upload(${ctx})`)
+        .toBeRejectedWithError();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    }
+  });
 });
