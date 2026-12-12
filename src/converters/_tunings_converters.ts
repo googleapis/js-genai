@@ -10,13 +10,34 @@ import * as common from '../_common.js';
 import * as t from '../_transformers.js';
 import type * as types from '../types.js';
 
+function getField(
+  fromObject: Record<string, unknown> | undefined,
+  key: string,
+): unknown {
+  if (fromObject === undefined) {
+    return undefined;
+  }
+  try {
+    return fromObject[key];
+  } catch (error) {
+    if (error instanceof TypeError) {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
 export function cancelTuningJobParametersToMldev(
   fromObject: types.CancelTuningJobParameters,
   _rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromName = common.getValueByPath(fromObject, ['name']);
+  const fromName = getField(fromRecord, 'name');
   if (fromName != null) {
     common.setValueByPath(toObject, ['_url', 'name'], fromName);
   }
@@ -29,8 +50,12 @@ export function cancelTuningJobParametersToVertex(
   _rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromName = common.getValueByPath(fromObject, ['name']);
+  const fromName = getField(fromRecord, 'name');
   if (fromName != null) {
     common.setValueByPath(toObject, ['_url', 'name'], fromName);
   }
@@ -43,12 +68,14 @@ export function cancelTuningJobResponseFromMldev(
   _rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromSdkHttpResponse = common.getValueByPath(fromObject, [
-    'sdkHttpResponse',
-  ]);
+  const fromSdkHttpResponse = getField(fromRecord, 'sdkHttpResponse');
   if (fromSdkHttpResponse != null) {
-    common.setValueByPath(toObject, ['sdkHttpResponse'], fromSdkHttpResponse);
+    toObject['sdkHttpResponse'] = fromSdkHttpResponse;
   }
 
   return toObject;
@@ -59,12 +86,14 @@ export function cancelTuningJobResponseFromVertex(
   _rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromSdkHttpResponse = common.getValueByPath(fromObject, [
-    'sdkHttpResponse',
-  ]);
+  const fromSdkHttpResponse = getField(fromRecord, 'sdkHttpResponse');
   if (fromSdkHttpResponse != null) {
-    common.setValueByPath(toObject, ['sdkHttpResponse'], fromSdkHttpResponse);
+    toObject['sdkHttpResponse'] = fromSdkHttpResponse;
   }
 
   return toObject;
@@ -75,8 +104,12 @@ export function contentToVertex(
   rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromParts = common.getValueByPath(fromObject, ['parts']);
+  const fromParts = getField(fromRecord, 'parts');
   if (fromParts != null) {
     let transformedList = fromParts;
     if (Array.isArray(transformedList)) {
@@ -84,12 +117,12 @@ export function contentToVertex(
         return partToVertex(item, rootObject);
       });
     }
-    common.setValueByPath(toObject, ['parts'], transformedList);
+    toObject['parts'] = transformedList;
   }
 
-  const fromRole = common.getValueByPath(fromObject, ['role']);
+  const fromRole = getField(fromRecord, 'role');
   if (fromRole != null) {
-    common.setValueByPath(toObject, ['role'], fromRole);
+    toObject['role'] = fromRole;
   }
 
   return toObject;
@@ -101,16 +134,21 @@ export function createTuningJobConfigToMldev(
   _rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  if (common.getValueByPath(fromObject, ['validationDataset']) !== undefined) {
+  if (getField(fromRecord, 'validationDataset') !== undefined) {
     throw new Error(
       'validationDataset parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  const fromTunedModelDisplayName = common.getValueByPath(fromObject, [
+  const fromTunedModelDisplayName = getField(
+    fromRecord,
     'tunedModelDisplayName',
-  ]);
+  );
   if (parentObject !== undefined && fromTunedModelDisplayName != null) {
     common.setValueByPath(
       parentObject,
@@ -119,13 +157,13 @@ export function createTuningJobConfigToMldev(
     );
   }
 
-  if (common.getValueByPath(fromObject, ['description']) !== undefined) {
+  if (getField(fromRecord, 'description') !== undefined) {
     throw new Error(
       'description parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  const fromEpochCount = common.getValueByPath(fromObject, ['epochCount']);
+  const fromEpochCount = getField(fromRecord, 'epochCount');
   if (parentObject !== undefined && fromEpochCount != null) {
     common.setValueByPath(
       parentObject,
@@ -134,9 +172,10 @@ export function createTuningJobConfigToMldev(
     );
   }
 
-  const fromLearningRateMultiplier = common.getValueByPath(fromObject, [
+  const fromLearningRateMultiplier = getField(
+    fromRecord,
     'learningRateMultiplier',
-  ]);
+  );
   if (fromLearningRateMultiplier != null) {
     common.setValueByPath(
       toObject,
@@ -145,43 +184,37 @@ export function createTuningJobConfigToMldev(
     );
   }
 
-  if (
-    common.getValueByPath(fromObject, ['exportLastCheckpointOnly']) !==
-    undefined
-  ) {
+  if (getField(fromRecord, 'exportLastCheckpointOnly') !== undefined) {
     throw new Error(
       'exportLastCheckpointOnly parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (
-    common.getValueByPath(fromObject, ['preTunedModelCheckpointId']) !==
-    undefined
-  ) {
+  if (getField(fromRecord, 'preTunedModelCheckpointId') !== undefined) {
     throw new Error(
       'preTunedModelCheckpointId parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['adapterSize']) !== undefined) {
+  if (getField(fromRecord, 'adapterSize') !== undefined) {
     throw new Error(
       'adapterSize parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['tuningMode']) !== undefined) {
+  if (getField(fromRecord, 'tuningMode') !== undefined) {
     throw new Error(
       'tuningMode parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['customBaseModel']) !== undefined) {
+  if (getField(fromRecord, 'customBaseModel') !== undefined) {
     throw new Error(
       'customBaseModel parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  const fromBatchSize = common.getValueByPath(fromObject, ['batchSize']);
+  const fromBatchSize = getField(fromRecord, 'batchSize');
   if (parentObject !== undefined && fromBatchSize != null) {
     common.setValueByPath(
       parentObject,
@@ -190,7 +223,7 @@ export function createTuningJobConfigToMldev(
     );
   }
 
-  const fromLearningRate = common.getValueByPath(fromObject, ['learningRate']);
+  const fromLearningRate = getField(fromRecord, 'learningRate');
   if (parentObject !== undefined && fromLearningRate != null) {
     common.setValueByPath(
       parentObject,
@@ -199,99 +232,91 @@ export function createTuningJobConfigToMldev(
     );
   }
 
-  if (common.getValueByPath(fromObject, ['labels']) !== undefined) {
+  if (getField(fromRecord, 'labels') !== undefined) {
     throw new Error(
       'labels parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['beta']) !== undefined) {
+  if (getField(fromRecord, 'beta') !== undefined) {
     throw new Error(
       'beta parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['baseTeacherModel']) !== undefined) {
+  if (getField(fromRecord, 'baseTeacherModel') !== undefined) {
     throw new Error(
       'baseTeacherModel parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (
-    common.getValueByPath(fromObject, ['tunedTeacherModelSource']) !== undefined
-  ) {
+  if (getField(fromRecord, 'tunedTeacherModelSource') !== undefined) {
     throw new Error(
       'tunedTeacherModelSource parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (
-    common.getValueByPath(fromObject, ['sftLossWeightMultiplier']) !== undefined
-  ) {
+  if (getField(fromRecord, 'sftLossWeightMultiplier') !== undefined) {
     throw new Error(
       'sftLossWeightMultiplier parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['outputUri']) !== undefined) {
+  if (getField(fromRecord, 'outputUri') !== undefined) {
     throw new Error(
       'outputUri parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['rewardConfig']) !== undefined) {
+  if (getField(fromRecord, 'rewardConfig') !== undefined) {
     throw new Error(
       'rewardConfig parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (
-    common.getValueByPath(fromObject, ['compositeRewardConfig']) !== undefined
-  ) {
+  if (getField(fromRecord, 'compositeRewardConfig') !== undefined) {
     throw new Error(
       'compositeRewardConfig parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['samplesPerPrompt']) !== undefined) {
+  if (getField(fromRecord, 'samplesPerPrompt') !== undefined) {
     throw new Error(
       'samplesPerPrompt parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['evaluateInterval']) !== undefined) {
+  if (getField(fromRecord, 'evaluateInterval') !== undefined) {
     throw new Error(
       'evaluateInterval parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['checkpointInterval']) !== undefined) {
+  if (getField(fromRecord, 'checkpointInterval') !== undefined) {
     throw new Error(
       'checkpointInterval parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['maxOutputTokens']) !== undefined) {
+  if (getField(fromRecord, 'maxOutputTokens') !== undefined) {
     throw new Error(
       'maxOutputTokens parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['thinkingLevel']) !== undefined) {
+  if (getField(fromRecord, 'thinkingLevel') !== undefined) {
     throw new Error(
       'thinkingLevel parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (
-    common.getValueByPath(fromObject, ['validationDatasetUri']) !== undefined
-  ) {
+  if (getField(fromRecord, 'validationDatasetUri') !== undefined) {
     throw new Error(
       'validationDatasetUri parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['encryptionSpec']) !== undefined) {
+  if (getField(fromRecord, 'encryptionSpec') !== undefined) {
     throw new Error(
       'encryptionSpec parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
@@ -306,6 +331,10 @@ export function createTuningJobConfigToVertex(
   rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
   let discriminatorValidationDataset = common.getValueByPath(rootObject, [
     'config',
@@ -315,9 +344,7 @@ export function createTuningJobConfigToVertex(
     discriminatorValidationDataset = 'SUPERVISED_FINE_TUNING';
   }
   if (discriminatorValidationDataset === 'SUPERVISED_FINE_TUNING') {
-    const fromValidationDataset = common.getValueByPath(fromObject, [
-      'validationDataset',
-    ]);
+    const fromValidationDataset = getField(fromRecord, 'validationDataset');
     if (parentObject !== undefined && fromValidationDataset != null) {
       common.setValueByPath(
         parentObject,
@@ -326,9 +353,7 @@ export function createTuningJobConfigToVertex(
       );
     }
   } else if (discriminatorValidationDataset === 'PREFERENCE_TUNING') {
-    const fromValidationDataset = common.getValueByPath(fromObject, [
-      'validationDataset',
-    ]);
+    const fromValidationDataset = getField(fromRecord, 'validationDataset');
     if (parentObject !== undefined && fromValidationDataset != null) {
       common.setValueByPath(
         parentObject,
@@ -337,9 +362,7 @@ export function createTuningJobConfigToVertex(
       );
     }
   } else if (discriminatorValidationDataset === 'DISTILLATION') {
-    const fromValidationDataset = common.getValueByPath(fromObject, [
-      'validationDataset',
-    ]);
+    const fromValidationDataset = getField(fromRecord, 'validationDataset');
     if (parentObject !== undefined && fromValidationDataset != null) {
       common.setValueByPath(
         parentObject,
@@ -348,9 +371,7 @@ export function createTuningJobConfigToVertex(
       );
     }
   } else if (discriminatorValidationDataset === 'REINFORCEMENT_TUNING') {
-    const fromValidationDataset = common.getValueByPath(fromObject, [
-      'validationDataset',
-    ]);
+    const fromValidationDataset = getField(fromRecord, 'validationDataset');
     if (parentObject !== undefined && fromValidationDataset != null) {
       common.setValueByPath(
         parentObject,
@@ -360,9 +381,10 @@ export function createTuningJobConfigToVertex(
     }
   }
 
-  const fromTunedModelDisplayName = common.getValueByPath(fromObject, [
+  const fromTunedModelDisplayName = getField(
+    fromRecord,
     'tunedModelDisplayName',
-  ]);
+  );
   if (parentObject !== undefined && fromTunedModelDisplayName != null) {
     common.setValueByPath(
       parentObject,
@@ -371,7 +393,7 @@ export function createTuningJobConfigToVertex(
     );
   }
 
-  const fromDescription = common.getValueByPath(fromObject, ['description']);
+  const fromDescription = getField(fromRecord, 'description');
   if (parentObject !== undefined && fromDescription != null) {
     common.setValueByPath(parentObject, ['description'], fromDescription);
   }
@@ -384,7 +406,7 @@ export function createTuningJobConfigToVertex(
     discriminatorEpochCount = 'SUPERVISED_FINE_TUNING';
   }
   if (discriminatorEpochCount === 'SUPERVISED_FINE_TUNING') {
-    const fromEpochCount = common.getValueByPath(fromObject, ['epochCount']);
+    const fromEpochCount = getField(fromRecord, 'epochCount');
     if (parentObject !== undefined && fromEpochCount != null) {
       common.setValueByPath(
         parentObject,
@@ -393,7 +415,7 @@ export function createTuningJobConfigToVertex(
       );
     }
   } else if (discriminatorEpochCount === 'PREFERENCE_TUNING') {
-    const fromEpochCount = common.getValueByPath(fromObject, ['epochCount']);
+    const fromEpochCount = getField(fromRecord, 'epochCount');
     if (parentObject !== undefined && fromEpochCount != null) {
       common.setValueByPath(
         parentObject,
@@ -402,7 +424,7 @@ export function createTuningJobConfigToVertex(
       );
     }
   } else if (discriminatorEpochCount === 'DISTILLATION') {
-    const fromEpochCount = common.getValueByPath(fromObject, ['epochCount']);
+    const fromEpochCount = getField(fromRecord, 'epochCount');
     if (parentObject !== undefined && fromEpochCount != null) {
       common.setValueByPath(
         parentObject,
@@ -411,7 +433,7 @@ export function createTuningJobConfigToVertex(
       );
     }
   } else if (discriminatorEpochCount === 'REINFORCEMENT_TUNING') {
-    const fromEpochCount = common.getValueByPath(fromObject, ['epochCount']);
+    const fromEpochCount = getField(fromRecord, 'epochCount');
     if (parentObject !== undefined && fromEpochCount != null) {
       common.setValueByPath(
         parentObject,
@@ -429,9 +451,10 @@ export function createTuningJobConfigToVertex(
     discriminatorLearningRateMultiplier = 'SUPERVISED_FINE_TUNING';
   }
   if (discriminatorLearningRateMultiplier === 'SUPERVISED_FINE_TUNING') {
-    const fromLearningRateMultiplier = common.getValueByPath(fromObject, [
+    const fromLearningRateMultiplier = getField(
+      fromRecord,
       'learningRateMultiplier',
-    ]);
+    );
     if (parentObject !== undefined && fromLearningRateMultiplier != null) {
       common.setValueByPath(
         parentObject,
@@ -440,9 +463,10 @@ export function createTuningJobConfigToVertex(
       );
     }
   } else if (discriminatorLearningRateMultiplier === 'PREFERENCE_TUNING') {
-    const fromLearningRateMultiplier = common.getValueByPath(fromObject, [
+    const fromLearningRateMultiplier = getField(
+      fromRecord,
       'learningRateMultiplier',
-    ]);
+    );
     if (parentObject !== undefined && fromLearningRateMultiplier != null) {
       common.setValueByPath(
         parentObject,
@@ -455,9 +479,10 @@ export function createTuningJobConfigToVertex(
       );
     }
   } else if (discriminatorLearningRateMultiplier === 'DISTILLATION') {
-    const fromLearningRateMultiplier = common.getValueByPath(fromObject, [
+    const fromLearningRateMultiplier = getField(
+      fromRecord,
       'learningRateMultiplier',
-    ]);
+    );
     if (parentObject !== undefined && fromLearningRateMultiplier != null) {
       common.setValueByPath(
         parentObject,
@@ -466,9 +491,10 @@ export function createTuningJobConfigToVertex(
       );
     }
   } else if (discriminatorLearningRateMultiplier === 'REINFORCEMENT_TUNING') {
-    const fromLearningRateMultiplier = common.getValueByPath(fromObject, [
+    const fromLearningRateMultiplier = getField(
+      fromRecord,
       'learningRateMultiplier',
-    ]);
+    );
     if (parentObject !== undefined && fromLearningRateMultiplier != null) {
       common.setValueByPath(
         parentObject,
@@ -490,9 +516,10 @@ export function createTuningJobConfigToVertex(
     discriminatorExportLastCheckpointOnly = 'SUPERVISED_FINE_TUNING';
   }
   if (discriminatorExportLastCheckpointOnly === 'SUPERVISED_FINE_TUNING') {
-    const fromExportLastCheckpointOnly = common.getValueByPath(fromObject, [
+    const fromExportLastCheckpointOnly = getField(
+      fromRecord,
       'exportLastCheckpointOnly',
-    ]);
+    );
     if (parentObject !== undefined && fromExportLastCheckpointOnly != null) {
       common.setValueByPath(
         parentObject,
@@ -501,9 +528,10 @@ export function createTuningJobConfigToVertex(
       );
     }
   } else if (discriminatorExportLastCheckpointOnly === 'PREFERENCE_TUNING') {
-    const fromExportLastCheckpointOnly = common.getValueByPath(fromObject, [
+    const fromExportLastCheckpointOnly = getField(
+      fromRecord,
       'exportLastCheckpointOnly',
-    ]);
+    );
     if (parentObject !== undefined && fromExportLastCheckpointOnly != null) {
       common.setValueByPath(
         parentObject,
@@ -512,9 +540,10 @@ export function createTuningJobConfigToVertex(
       );
     }
   } else if (discriminatorExportLastCheckpointOnly === 'DISTILLATION') {
-    const fromExportLastCheckpointOnly = common.getValueByPath(fromObject, [
+    const fromExportLastCheckpointOnly = getField(
+      fromRecord,
       'exportLastCheckpointOnly',
-    ]);
+    );
     if (parentObject !== undefined && fromExportLastCheckpointOnly != null) {
       common.setValueByPath(
         parentObject,
@@ -532,7 +561,7 @@ export function createTuningJobConfigToVertex(
     discriminatorAdapterSize = 'SUPERVISED_FINE_TUNING';
   }
   if (discriminatorAdapterSize === 'SUPERVISED_FINE_TUNING') {
-    const fromAdapterSize = common.getValueByPath(fromObject, ['adapterSize']);
+    const fromAdapterSize = getField(fromRecord, 'adapterSize');
     if (parentObject !== undefined && fromAdapterSize != null) {
       common.setValueByPath(
         parentObject,
@@ -541,7 +570,7 @@ export function createTuningJobConfigToVertex(
       );
     }
   } else if (discriminatorAdapterSize === 'PREFERENCE_TUNING') {
-    const fromAdapterSize = common.getValueByPath(fromObject, ['adapterSize']);
+    const fromAdapterSize = getField(fromRecord, 'adapterSize');
     if (parentObject !== undefined && fromAdapterSize != null) {
       common.setValueByPath(
         parentObject,
@@ -550,7 +579,7 @@ export function createTuningJobConfigToVertex(
       );
     }
   } else if (discriminatorAdapterSize === 'DISTILLATION') {
-    const fromAdapterSize = common.getValueByPath(fromObject, ['adapterSize']);
+    const fromAdapterSize = getField(fromRecord, 'adapterSize');
     if (parentObject !== undefined && fromAdapterSize != null) {
       common.setValueByPath(
         parentObject,
@@ -559,7 +588,7 @@ export function createTuningJobConfigToVertex(
       );
     }
   } else if (discriminatorAdapterSize === 'REINFORCEMENT_TUNING') {
-    const fromAdapterSize = common.getValueByPath(fromObject, ['adapterSize']);
+    const fromAdapterSize = getField(fromRecord, 'adapterSize');
     if (parentObject !== undefined && fromAdapterSize != null) {
       common.setValueByPath(
         parentObject,
@@ -577,7 +606,7 @@ export function createTuningJobConfigToVertex(
     discriminatorTuningMode = 'SUPERVISED_FINE_TUNING';
   }
   if (discriminatorTuningMode === 'SUPERVISED_FINE_TUNING') {
-    const fromTuningMode = common.getValueByPath(fromObject, ['tuningMode']);
+    const fromTuningMode = getField(fromRecord, 'tuningMode');
     if (parentObject !== undefined && fromTuningMode != null) {
       common.setValueByPath(
         parentObject,
@@ -586,7 +615,7 @@ export function createTuningJobConfigToVertex(
       );
     }
   } else if (discriminatorTuningMode === 'DISTILLATION') {
-    const fromTuningMode = common.getValueByPath(fromObject, ['tuningMode']);
+    const fromTuningMode = getField(fromRecord, 'tuningMode');
     if (parentObject !== undefined && fromTuningMode != null) {
       common.setValueByPath(
         parentObject,
@@ -596,9 +625,7 @@ export function createTuningJobConfigToVertex(
     }
   }
 
-  const fromCustomBaseModel = common.getValueByPath(fromObject, [
-    'customBaseModel',
-  ]);
+  const fromCustomBaseModel = getField(fromRecord, 'customBaseModel');
   if (parentObject !== undefined && fromCustomBaseModel != null) {
     common.setValueByPath(
       parentObject,
@@ -615,7 +642,7 @@ export function createTuningJobConfigToVertex(
     discriminatorBatchSize = 'SUPERVISED_FINE_TUNING';
   }
   if (discriminatorBatchSize === 'SUPERVISED_FINE_TUNING') {
-    const fromBatchSize = common.getValueByPath(fromObject, ['batchSize']);
+    const fromBatchSize = getField(fromRecord, 'batchSize');
     if (parentObject !== undefined && fromBatchSize != null) {
       common.setValueByPath(
         parentObject,
@@ -624,7 +651,7 @@ export function createTuningJobConfigToVertex(
       );
     }
   } else if (discriminatorBatchSize === 'DISTILLATION') {
-    const fromBatchSize = common.getValueByPath(fromObject, ['batchSize']);
+    const fromBatchSize = getField(fromRecord, 'batchSize');
     if (parentObject !== undefined && fromBatchSize != null) {
       common.setValueByPath(
         parentObject,
@@ -633,7 +660,7 @@ export function createTuningJobConfigToVertex(
       );
     }
   } else if (discriminatorBatchSize === 'REINFORCEMENT_TUNING') {
-    const fromBatchSize = common.getValueByPath(fromObject, ['batchSize']);
+    const fromBatchSize = getField(fromRecord, 'batchSize');
     if (parentObject !== undefined && fromBatchSize != null) {
       common.setValueByPath(
         parentObject,
@@ -651,9 +678,7 @@ export function createTuningJobConfigToVertex(
     discriminatorLearningRate = 'SUPERVISED_FINE_TUNING';
   }
   if (discriminatorLearningRate === 'SUPERVISED_FINE_TUNING') {
-    const fromLearningRate = common.getValueByPath(fromObject, [
-      'learningRate',
-    ]);
+    const fromLearningRate = getField(fromRecord, 'learningRate');
     if (parentObject !== undefined && fromLearningRate != null) {
       common.setValueByPath(
         parentObject,
@@ -662,9 +687,7 @@ export function createTuningJobConfigToVertex(
       );
     }
   } else if (discriminatorLearningRate === 'DISTILLATION') {
-    const fromLearningRate = common.getValueByPath(fromObject, [
-      'learningRate',
-    ]);
+    const fromLearningRate = getField(fromRecord, 'learningRate');
     if (parentObject !== undefined && fromLearningRate != null) {
       common.setValueByPath(
         parentObject,
@@ -674,12 +697,12 @@ export function createTuningJobConfigToVertex(
     }
   }
 
-  const fromLabels = common.getValueByPath(fromObject, ['labels']);
+  const fromLabels = getField(fromRecord, 'labels');
   if (parentObject !== undefined && fromLabels != null) {
     common.setValueByPath(parentObject, ['labels'], fromLabels);
   }
 
-  const fromBeta = common.getValueByPath(fromObject, ['beta']);
+  const fromBeta = getField(fromRecord, 'beta');
   if (parentObject !== undefined && fromBeta != null) {
     common.setValueByPath(
       parentObject,
@@ -688,9 +711,7 @@ export function createTuningJobConfigToVertex(
     );
   }
 
-  const fromBaseTeacherModel = common.getValueByPath(fromObject, [
-    'baseTeacherModel',
-  ]);
+  const fromBaseTeacherModel = getField(fromRecord, 'baseTeacherModel');
   if (parentObject !== undefined && fromBaseTeacherModel != null) {
     common.setValueByPath(
       parentObject,
@@ -699,9 +720,10 @@ export function createTuningJobConfigToVertex(
     );
   }
 
-  const fromTunedTeacherModelSource = common.getValueByPath(fromObject, [
+  const fromTunedTeacherModelSource = getField(
+    fromRecord,
     'tunedTeacherModelSource',
-  ]);
+  );
   if (parentObject !== undefined && fromTunedTeacherModelSource != null) {
     common.setValueByPath(
       parentObject,
@@ -710,9 +732,10 @@ export function createTuningJobConfigToVertex(
     );
   }
 
-  const fromSftLossWeightMultiplier = common.getValueByPath(fromObject, [
+  const fromSftLossWeightMultiplier = getField(
+    fromRecord,
     'sftLossWeightMultiplier',
-  ]);
+  );
   if (parentObject !== undefined && fromSftLossWeightMultiplier != null) {
     common.setValueByPath(
       parentObject,
@@ -721,12 +744,12 @@ export function createTuningJobConfigToVertex(
     );
   }
 
-  const fromOutputUri = common.getValueByPath(fromObject, ['outputUri']);
+  const fromOutputUri = getField(fromRecord, 'outputUri');
   if (parentObject !== undefined && fromOutputUri != null) {
     common.setValueByPath(parentObject, ['outputUri'], fromOutputUri);
   }
 
-  const fromRewardConfig = common.getValueByPath(fromObject, ['rewardConfig']);
+  const fromRewardConfig = getField(fromRecord, 'rewardConfig');
   if (parentObject !== undefined && fromRewardConfig != null) {
     common.setValueByPath(
       parentObject,
@@ -735,9 +758,10 @@ export function createTuningJobConfigToVertex(
     );
   }
 
-  const fromCompositeRewardConfig = common.getValueByPath(fromObject, [
+  const fromCompositeRewardConfig = getField(
+    fromRecord,
     'compositeRewardConfig',
-  ]);
+  );
   if (parentObject !== undefined && fromCompositeRewardConfig != null) {
     common.setValueByPath(
       parentObject,
@@ -746,9 +770,7 @@ export function createTuningJobConfigToVertex(
     );
   }
 
-  const fromSamplesPerPrompt = common.getValueByPath(fromObject, [
-    'samplesPerPrompt',
-  ]);
+  const fromSamplesPerPrompt = getField(fromRecord, 'samplesPerPrompt');
   if (parentObject !== undefined && fromSamplesPerPrompt != null) {
     common.setValueByPath(
       parentObject,
@@ -757,9 +779,7 @@ export function createTuningJobConfigToVertex(
     );
   }
 
-  const fromEvaluateInterval = common.getValueByPath(fromObject, [
-    'evaluateInterval',
-  ]);
+  const fromEvaluateInterval = getField(fromRecord, 'evaluateInterval');
   if (parentObject !== undefined && fromEvaluateInterval != null) {
     common.setValueByPath(
       parentObject,
@@ -768,9 +788,7 @@ export function createTuningJobConfigToVertex(
     );
   }
 
-  const fromCheckpointInterval = common.getValueByPath(fromObject, [
-    'checkpointInterval',
-  ]);
+  const fromCheckpointInterval = getField(fromRecord, 'checkpointInterval');
   if (parentObject !== undefined && fromCheckpointInterval != null) {
     common.setValueByPath(
       parentObject,
@@ -779,9 +797,7 @@ export function createTuningJobConfigToVertex(
     );
   }
 
-  const fromMaxOutputTokens = common.getValueByPath(fromObject, [
-    'maxOutputTokens',
-  ]);
+  const fromMaxOutputTokens = getField(fromRecord, 'maxOutputTokens');
   if (parentObject !== undefined && fromMaxOutputTokens != null) {
     common.setValueByPath(
       parentObject,
@@ -790,9 +806,7 @@ export function createTuningJobConfigToVertex(
     );
   }
 
-  const fromThinkingLevel = common.getValueByPath(fromObject, [
-    'thinkingLevel',
-  ]);
+  const fromThinkingLevel = getField(fromRecord, 'thinkingLevel');
   if (parentObject !== undefined && fromThinkingLevel != null) {
     common.setValueByPath(
       parentObject,
@@ -801,9 +815,7 @@ export function createTuningJobConfigToVertex(
     );
   }
 
-  const fromValidationDatasetUri = common.getValueByPath(fromObject, [
-    'validationDatasetUri',
-  ]);
+  const fromValidationDatasetUri = getField(fromRecord, 'validationDatasetUri');
   if (parentObject !== undefined && fromValidationDatasetUri != null) {
     common.setValueByPath(
       parentObject,
@@ -812,9 +824,7 @@ export function createTuningJobConfigToVertex(
     );
   }
 
-  const fromEncryptionSpec = common.getValueByPath(fromObject, [
-    'encryptionSpec',
-  ]);
+  const fromEncryptionSpec = getField(fromRecord, 'encryptionSpec');
   if (parentObject !== undefined && fromEncryptionSpec != null) {
     common.setValueByPath(parentObject, ['encryptionSpec'], fromEncryptionSpec);
   }
@@ -827,27 +837,27 @@ export function createTuningJobParametersPrivateToMldev(
   rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromBaseModel = common.getValueByPath(fromObject, ['baseModel']);
+  const fromBaseModel = getField(fromRecord, 'baseModel');
   if (fromBaseModel != null) {
     common.setValueByPath(toObject, ['baseModel'], fromBaseModel);
   }
 
-  const fromPreTunedModel = common.getValueByPath(fromObject, [
-    'preTunedModel',
-  ]);
+  const fromPreTunedModel = getField(fromRecord, 'preTunedModel');
   if (fromPreTunedModel != null) {
     common.setValueByPath(toObject, ['preTunedModel'], fromPreTunedModel);
   }
 
-  const fromTrainingDataset = common.getValueByPath(fromObject, [
-    'trainingDataset',
-  ]);
+  const fromTrainingDataset = getField(fromRecord, 'trainingDataset');
   if (fromTrainingDataset != null) {
     tuningDatasetToMldev(fromTrainingDataset, rootObject);
   }
 
-  const fromConfig = common.getValueByPath(fromObject, ['config']);
+  const fromConfig = getField(fromRecord, 'config');
   if (fromConfig != null) {
     createTuningJobConfigToMldev(fromConfig, toObject, rootObject);
   }
@@ -860,27 +870,27 @@ export function createTuningJobParametersPrivateToVertex(
   rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromBaseModel = common.getValueByPath(fromObject, ['baseModel']);
+  const fromBaseModel = getField(fromRecord, 'baseModel');
   if (fromBaseModel != null) {
     common.setValueByPath(toObject, ['baseModel'], fromBaseModel);
   }
 
-  const fromPreTunedModel = common.getValueByPath(fromObject, [
-    'preTunedModel',
-  ]);
+  const fromPreTunedModel = getField(fromRecord, 'preTunedModel');
   if (fromPreTunedModel != null) {
     common.setValueByPath(toObject, ['preTunedModel'], fromPreTunedModel);
   }
 
-  const fromTrainingDataset = common.getValueByPath(fromObject, [
-    'trainingDataset',
-  ]);
+  const fromTrainingDataset = getField(fromRecord, 'trainingDataset');
   if (fromTrainingDataset != null) {
     tuningDatasetToVertex(fromTrainingDataset, toObject, rootObject);
   }
 
-  const fromConfig = common.getValueByPath(fromObject, ['config']);
+  const fromConfig = getField(fromRecord, 'config');
   if (fromConfig != null) {
     createTuningJobConfigToVertex(fromConfig, toObject, rootObject);
   }
@@ -893,46 +903,44 @@ export function distillationHyperParametersFromVertex(
   rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromEpochCount = common.getValueByPath(fromObject, ['epochCount']);
+  const fromEpochCount = getField(fromRecord, 'epochCount');
   if (fromEpochCount != null) {
-    common.setValueByPath(toObject, ['epochCount'], fromEpochCount);
+    toObject['epochCount'] = fromEpochCount;
   }
 
-  const fromLearningRateMultiplier = common.getValueByPath(fromObject, [
+  const fromLearningRateMultiplier = getField(
+    fromRecord,
     'learningRateMultiplier',
-  ]);
+  );
   if (fromLearningRateMultiplier != null) {
-    common.setValueByPath(
-      toObject,
-      ['learningRateMultiplier'],
-      fromLearningRateMultiplier,
-    );
+    toObject['learningRateMultiplier'] = fromLearningRateMultiplier;
   }
 
-  const fromAdapterSize = common.getValueByPath(fromObject, ['adapterSize']);
+  const fromAdapterSize = getField(fromRecord, 'adapterSize');
   if (fromAdapterSize != null) {
-    common.setValueByPath(toObject, ['adapterSize'], fromAdapterSize);
+    toObject['adapterSize'] = fromAdapterSize;
   }
 
-  const fromBatchSize = common.getValueByPath(fromObject, ['batchSize']);
+  const fromBatchSize = getField(fromRecord, 'batchSize');
   if (fromBatchSize != null) {
-    common.setValueByPath(toObject, ['batchSize'], fromBatchSize);
+    toObject['batchSize'] = fromBatchSize;
   }
 
-  const fromLearningRate = common.getValueByPath(fromObject, ['learningRate']);
+  const fromLearningRate = getField(fromRecord, 'learningRate');
   if (fromLearningRate != null) {
-    common.setValueByPath(toObject, ['learningRate'], fromLearningRate);
+    toObject['learningRate'] = fromLearningRate;
   }
 
-  const fromGenerationConfig = common.getValueByPath(fromObject, [
-    'generationConfig',
-  ]);
+  const fromGenerationConfig = getField(fromRecord, 'generationConfig');
   if (fromGenerationConfig != null) {
-    common.setValueByPath(
-      toObject,
-      ['generationConfig'],
-      generationConfigFromVertex(fromGenerationConfig, rootObject),
+    toObject['generationConfig'] = generationConfigFromVertex(
+      fromGenerationConfig,
+      rootObject,
     );
   }
 
@@ -944,51 +952,39 @@ export function distillationSamplingSpecFromVertex(
   rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromPromptDatasetUri = common.getValueByPath(fromObject, [
-    'promptDatasetUri',
-  ]);
+  const fromPromptDatasetUri = getField(fromRecord, 'promptDatasetUri');
   if (fromPromptDatasetUri != null) {
-    common.setValueByPath(toObject, ['promptDatasetUri'], fromPromptDatasetUri);
+    toObject['promptDatasetUri'] = fromPromptDatasetUri;
   }
 
-  const fromValidationDatasetUri = common.getValueByPath(fromObject, [
-    'validationDatasetUri',
-  ]);
+  const fromValidationDatasetUri = getField(fromRecord, 'validationDatasetUri');
   if (fromValidationDatasetUri != null) {
-    common.setValueByPath(
-      toObject,
-      ['validationDatasetUri'],
-      fromValidationDatasetUri,
-    );
+    toObject['validationDatasetUri'] = fromValidationDatasetUri;
   }
 
-  const fromBaseTeacherModel = common.getValueByPath(fromObject, [
-    'baseTeacherModel',
-  ]);
+  const fromBaseTeacherModel = getField(fromRecord, 'baseTeacherModel');
   if (fromBaseTeacherModel != null) {
-    common.setValueByPath(toObject, ['baseTeacherModel'], fromBaseTeacherModel);
+    toObject['baseTeacherModel'] = fromBaseTeacherModel;
   }
 
-  const fromTunedTeacherModelSource = common.getValueByPath(fromObject, [
+  const fromTunedTeacherModelSource = getField(
+    fromRecord,
     'tunedTeacherModelSource',
-  ]);
+  );
   if (fromTunedTeacherModelSource != null) {
-    common.setValueByPath(
-      toObject,
-      ['tunedTeacherModelSource'],
-      fromTunedTeacherModelSource,
-    );
+    toObject['tunedTeacherModelSource'] = fromTunedTeacherModelSource;
   }
 
-  const fromHyperparameters = common.getValueByPath(fromObject, [
-    'hyperparameters',
-  ]);
+  const fromHyperparameters = getField(fromRecord, 'hyperparameters');
   if (fromHyperparameters != null) {
-    common.setValueByPath(
-      toObject,
-      ['hyperparameters'],
-      distillationHyperParametersFromVertex(fromHyperparameters, rootObject),
+    toObject['hyperparameters'] = distillationHyperParametersFromVertex(
+      fromHyperparameters,
+      rootObject,
     );
   }
 
@@ -1000,84 +996,63 @@ export function distillationSpecFromVertex(
   rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromBaseTeacherModel = common.getValueByPath(fromObject, [
-    'baseTeacherModel',
-  ]);
+  const fromBaseTeacherModel = getField(fromRecord, 'baseTeacherModel');
   if (fromBaseTeacherModel != null) {
-    common.setValueByPath(toObject, ['baseTeacherModel'], fromBaseTeacherModel);
+    toObject['baseTeacherModel'] = fromBaseTeacherModel;
   }
 
-  const fromHyperParameters = common.getValueByPath(fromObject, [
-    'hyperParameters',
-  ]);
+  const fromHyperParameters = getField(fromRecord, 'hyperParameters');
   if (fromHyperParameters != null) {
-    common.setValueByPath(
-      toObject,
-      ['hyperParameters'],
-      distillationHyperParametersFromVertex(fromHyperParameters, rootObject),
+    toObject['hyperParameters'] = distillationHyperParametersFromVertex(
+      fromHyperParameters,
+      rootObject,
     );
   }
 
-  const fromPipelineRootDirectory = common.getValueByPath(fromObject, [
+  const fromPipelineRootDirectory = getField(
+    fromRecord,
     'pipelineRootDirectory',
-  ]);
+  );
   if (fromPipelineRootDirectory != null) {
-    common.setValueByPath(
-      toObject,
-      ['pipelineRootDirectory'],
-      fromPipelineRootDirectory,
-    );
+    toObject['pipelineRootDirectory'] = fromPipelineRootDirectory;
   }
 
-  const fromPromptDatasetUri = common.getValueByPath(fromObject, [
-    'promptDatasetUri',
-  ]);
+  const fromPromptDatasetUri = getField(fromRecord, 'promptDatasetUri');
   if (fromPromptDatasetUri != null) {
-    common.setValueByPath(toObject, ['promptDatasetUri'], fromPromptDatasetUri);
+    toObject['promptDatasetUri'] = fromPromptDatasetUri;
   }
 
-  const fromStudentModel = common.getValueByPath(fromObject, ['studentModel']);
+  const fromStudentModel = getField(fromRecord, 'studentModel');
   if (fromStudentModel != null) {
-    common.setValueByPath(toObject, ['studentModel'], fromStudentModel);
+    toObject['studentModel'] = fromStudentModel;
   }
 
-  const fromTrainingDatasetUri = common.getValueByPath(fromObject, [
-    'trainingDatasetUri',
-  ]);
+  const fromTrainingDatasetUri = getField(fromRecord, 'trainingDatasetUri');
   if (fromTrainingDatasetUri != null) {
-    common.setValueByPath(
-      toObject,
-      ['trainingDatasetUri'],
-      fromTrainingDatasetUri,
-    );
+    toObject['trainingDatasetUri'] = fromTrainingDatasetUri;
   }
 
-  const fromTunedTeacherModelSource = common.getValueByPath(fromObject, [
+  const fromTunedTeacherModelSource = getField(
+    fromRecord,
     'tunedTeacherModelSource',
-  ]);
+  );
   if (fromTunedTeacherModelSource != null) {
-    common.setValueByPath(
-      toObject,
-      ['tunedTeacherModelSource'],
-      fromTunedTeacherModelSource,
-    );
+    toObject['tunedTeacherModelSource'] = fromTunedTeacherModelSource;
   }
 
-  const fromTuningMode = common.getValueByPath(fromObject, ['tuningMode']);
+  const fromTuningMode = getField(fromRecord, 'tuningMode');
   if (fromTuningMode != null) {
-    common.setValueByPath(toObject, ['tuningMode'], fromTuningMode);
+    toObject['tuningMode'] = fromTuningMode;
   }
 
-  const fromValidationDatasetUri = common.getValueByPath(fromObject, [
-    'validationDatasetUri',
-  ]);
+  const fromValidationDatasetUri = getField(fromRecord, 'validationDatasetUri');
   if (fromValidationDatasetUri != null) {
-    common.setValueByPath(
-      toObject,
-      ['validationDatasetUri'],
-      fromValidationDatasetUri,
-    );
+    toObject['validationDatasetUri'] = fromValidationDatasetUri;
   }
 
   return toObject;
@@ -1088,101 +1063,73 @@ export function generationConfigFromVertex(
   _rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromModelSelectionConfig = common.getValueByPath(fromObject, [
-    'modelConfig',
-  ]);
+  const fromModelSelectionConfig = getField(fromRecord, 'modelConfig');
   if (fromModelSelectionConfig != null) {
-    common.setValueByPath(
-      toObject,
-      ['modelSelectionConfig'],
-      fromModelSelectionConfig,
-    );
+    toObject['modelSelectionConfig'] = fromModelSelectionConfig;
   }
 
-  const fromResponseJsonSchema = common.getValueByPath(fromObject, [
-    'responseJsonSchema',
-  ]);
+  const fromResponseJsonSchema = getField(fromRecord, 'responseJsonSchema');
   if (fromResponseJsonSchema != null) {
-    common.setValueByPath(
-      toObject,
-      ['responseJsonSchema'],
-      t.tJsonSchema(fromResponseJsonSchema),
-    );
+    toObject['responseJsonSchema'] = t.tJsonSchema(fromResponseJsonSchema);
   }
 
-  const fromAudioTranscriptionConfig = common.getValueByPath(fromObject, [
+  const fromAudioTranscriptionConfig = getField(
+    fromRecord,
     'audioTranscriptionConfig',
-  ]);
+  );
   if (fromAudioTranscriptionConfig != null) {
-    common.setValueByPath(
-      toObject,
-      ['audioTranscriptionConfig'],
-      fromAudioTranscriptionConfig,
-    );
+    toObject['audioTranscriptionConfig'] = fromAudioTranscriptionConfig;
   }
 
-  const fromAudioTimestamp = common.getValueByPath(fromObject, [
-    'audioTimestamp',
-  ]);
+  const fromAudioTimestamp = getField(fromRecord, 'audioTimestamp');
   if (fromAudioTimestamp != null) {
-    common.setValueByPath(toObject, ['audioTimestamp'], fromAudioTimestamp);
+    toObject['audioTimestamp'] = fromAudioTimestamp;
   }
 
-  const fromCandidateCount = common.getValueByPath(fromObject, [
-    'candidateCount',
-  ]);
+  const fromCandidateCount = getField(fromRecord, 'candidateCount');
   if (fromCandidateCount != null) {
-    common.setValueByPath(toObject, ['candidateCount'], fromCandidateCount);
+    toObject['candidateCount'] = fromCandidateCount;
   }
 
-  const fromEnableAffectiveDialog = common.getValueByPath(fromObject, [
+  const fromEnableAffectiveDialog = getField(
+    fromRecord,
     'enableAffectiveDialog',
-  ]);
+  );
   if (fromEnableAffectiveDialog != null) {
-    common.setValueByPath(
-      toObject,
-      ['enableAffectiveDialog'],
-      fromEnableAffectiveDialog,
-    );
+    toObject['enableAffectiveDialog'] = fromEnableAffectiveDialog;
   }
 
-  const fromFrequencyPenalty = common.getValueByPath(fromObject, [
-    'frequencyPenalty',
-  ]);
+  const fromFrequencyPenalty = getField(fromRecord, 'frequencyPenalty');
   if (fromFrequencyPenalty != null) {
-    common.setValueByPath(toObject, ['frequencyPenalty'], fromFrequencyPenalty);
+    toObject['frequencyPenalty'] = fromFrequencyPenalty;
   }
 
-  const fromLogprobs = common.getValueByPath(fromObject, ['logprobs']);
+  const fromLogprobs = getField(fromRecord, 'logprobs');
   if (fromLogprobs != null) {
-    common.setValueByPath(toObject, ['logprobs'], fromLogprobs);
+    toObject['logprobs'] = fromLogprobs;
   }
 
-  const fromMaxOutputTokens = common.getValueByPath(fromObject, [
-    'maxOutputTokens',
-  ]);
+  const fromMaxOutputTokens = getField(fromRecord, 'maxOutputTokens');
   if (fromMaxOutputTokens != null) {
-    common.setValueByPath(toObject, ['maxOutputTokens'], fromMaxOutputTokens);
+    toObject['maxOutputTokens'] = fromMaxOutputTokens;
   }
 
-  const fromMediaResolution = common.getValueByPath(fromObject, [
-    'mediaResolution',
-  ]);
+  const fromMediaResolution = getField(fromRecord, 'mediaResolution');
   if (fromMediaResolution != null) {
-    common.setValueByPath(toObject, ['mediaResolution'], fromMediaResolution);
+    toObject['mediaResolution'] = fromMediaResolution;
   }
 
-  const fromPresencePenalty = common.getValueByPath(fromObject, [
-    'presencePenalty',
-  ]);
+  const fromPresencePenalty = getField(fromRecord, 'presencePenalty');
   if (fromPresencePenalty != null) {
-    common.setValueByPath(toObject, ['presencePenalty'], fromPresencePenalty);
+    toObject['presencePenalty'] = fromPresencePenalty;
   }
 
-  const fromResponseFormat = common.getValueByPath(fromObject, [
-    'responseFormat',
-  ]);
+  const fromResponseFormat = getField(fromRecord, 'responseFormat');
   if (fromResponseFormat != null) {
     let transformedList = fromResponseFormat;
     if (Array.isArray(transformedList)) {
@@ -1190,96 +1137,72 @@ export function generationConfigFromVertex(
         return item;
       });
     }
-    common.setValueByPath(toObject, ['responseFormat'], transformedList);
+    toObject['responseFormat'] = transformedList;
   }
 
-  const fromResponseLogprobs = common.getValueByPath(fromObject, [
-    'responseLogprobs',
-  ]);
+  const fromResponseLogprobs = getField(fromRecord, 'responseLogprobs');
   if (fromResponseLogprobs != null) {
-    common.setValueByPath(toObject, ['responseLogprobs'], fromResponseLogprobs);
+    toObject['responseLogprobs'] = fromResponseLogprobs;
   }
 
-  const fromResponseMimeType = common.getValueByPath(fromObject, [
-    'responseMimeType',
-  ]);
+  const fromResponseMimeType = getField(fromRecord, 'responseMimeType');
   if (fromResponseMimeType != null) {
-    common.setValueByPath(toObject, ['responseMimeType'], fromResponseMimeType);
+    toObject['responseMimeType'] = fromResponseMimeType;
   }
 
-  const fromResponseModalities = common.getValueByPath(fromObject, [
-    'responseModalities',
-  ]);
+  const fromResponseModalities = getField(fromRecord, 'responseModalities');
   if (fromResponseModalities != null) {
-    common.setValueByPath(
-      toObject,
-      ['responseModalities'],
-      fromResponseModalities,
-    );
+    toObject['responseModalities'] = fromResponseModalities;
   }
 
-  const fromResponseSchema = common.getValueByPath(fromObject, [
-    'responseSchema',
-  ]);
+  const fromResponseSchema = getField(fromRecord, 'responseSchema');
   if (fromResponseSchema != null) {
-    common.setValueByPath(toObject, ['responseSchema'], fromResponseSchema);
+    toObject['responseSchema'] = fromResponseSchema;
   }
 
-  const fromRoutingConfig = common.getValueByPath(fromObject, [
-    'routingConfig',
-  ]);
+  const fromRoutingConfig = getField(fromRecord, 'routingConfig');
   if (fromRoutingConfig != null) {
-    common.setValueByPath(toObject, ['routingConfig'], fromRoutingConfig);
+    toObject['routingConfig'] = fromRoutingConfig;
   }
 
-  const fromSeed = common.getValueByPath(fromObject, ['seed']);
+  const fromSeed = getField(fromRecord, 'seed');
   if (fromSeed != null) {
-    common.setValueByPath(toObject, ['seed'], fromSeed);
+    toObject['seed'] = fromSeed;
   }
 
-  const fromSpeechConfig = common.getValueByPath(fromObject, ['speechConfig']);
+  const fromSpeechConfig = getField(fromRecord, 'speechConfig');
   if (fromSpeechConfig != null) {
-    common.setValueByPath(toObject, ['speechConfig'], fromSpeechConfig);
+    toObject['speechConfig'] = fromSpeechConfig;
   }
 
-  const fromStopSequences = common.getValueByPath(fromObject, [
-    'stopSequences',
-  ]);
+  const fromStopSequences = getField(fromRecord, 'stopSequences');
   if (fromStopSequences != null) {
-    common.setValueByPath(toObject, ['stopSequences'], fromStopSequences);
+    toObject['stopSequences'] = fromStopSequences;
   }
 
-  const fromTemperature = common.getValueByPath(fromObject, ['temperature']);
+  const fromTemperature = getField(fromRecord, 'temperature');
   if (fromTemperature != null) {
-    common.setValueByPath(toObject, ['temperature'], fromTemperature);
+    toObject['temperature'] = fromTemperature;
   }
 
-  const fromThinkingConfig = common.getValueByPath(fromObject, [
-    'thinkingConfig',
-  ]);
+  const fromThinkingConfig = getField(fromRecord, 'thinkingConfig');
   if (fromThinkingConfig != null) {
-    common.setValueByPath(toObject, ['thinkingConfig'], fromThinkingConfig);
+    toObject['thinkingConfig'] = fromThinkingConfig;
   }
 
-  const fromTopK = common.getValueByPath(fromObject, ['topK']);
+  const fromTopK = getField(fromRecord, 'topK');
   if (fromTopK != null) {
-    common.setValueByPath(toObject, ['topK'], fromTopK);
+    toObject['topK'] = fromTopK;
   }
 
-  const fromTopP = common.getValueByPath(fromObject, ['topP']);
+  const fromTopP = getField(fromRecord, 'topP');
   if (fromTopP != null) {
-    common.setValueByPath(toObject, ['topP'], fromTopP);
+    toObject['topP'] = fromTopP;
   }
 
-  const fromTranslationConfig = common.getValueByPath(fromObject, [
-    'translationConfig',
-  ]);
+  const fromTranslationConfig = getField(fromRecord, 'translationConfig');
   if (fromTranslationConfig != null) {
-    common.setValueByPath(
-      toObject,
-      ['translationConfig'],
-      fromTranslationConfig,
-    );
+    toObject['translationConfig'] = fromTranslationConfig;
   }
 
   return toObject;
@@ -1290,8 +1213,12 @@ export function getTuningJobParametersToMldev(
   _rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromName = common.getValueByPath(fromObject, ['name']);
+  const fromName = getField(fromRecord, 'name');
   if (fromName != null) {
     common.setValueByPath(toObject, ['_url', 'name'], fromName);
   }
@@ -1304,8 +1231,12 @@ export function getTuningJobParametersToVertex(
   _rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromName = common.getValueByPath(fromObject, ['name']);
+  const fromName = getField(fromRecord, 'name');
   if (fromName != null) {
     common.setValueByPath(toObject, ['_url', 'name'], fromName);
   }
@@ -1319,18 +1250,22 @@ export function listTuningJobsConfigToVertex(
   _rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromPageSize = common.getValueByPath(fromObject, ['pageSize']);
+  const fromPageSize = getField(fromRecord, 'pageSize');
   if (parentObject !== undefined && fromPageSize != null) {
     common.setValueByPath(parentObject, ['_query', 'pageSize'], fromPageSize);
   }
 
-  const fromPageToken = common.getValueByPath(fromObject, ['pageToken']);
+  const fromPageToken = getField(fromRecord, 'pageToken');
   if (parentObject !== undefined && fromPageToken != null) {
     common.setValueByPath(parentObject, ['_query', 'pageToken'], fromPageToken);
   }
 
-  const fromFilter = common.getValueByPath(fromObject, ['filter']);
+  const fromFilter = getField(fromRecord, 'filter');
   if (parentObject !== undefined && fromFilter != null) {
     common.setValueByPath(parentObject, ['_query', 'filter'], fromFilter);
   }
@@ -1343,8 +1278,12 @@ export function listTuningJobsParametersToVertex(
   rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromConfig = common.getValueByPath(fromObject, ['config']);
+  const fromConfig = getField(fromRecord, 'config');
   if (fromConfig != null) {
     listTuningJobsConfigToVertex(fromConfig, toObject, rootObject);
   }
@@ -1357,22 +1296,22 @@ export function listTuningJobsResponseFromVertex(
   rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromSdkHttpResponse = common.getValueByPath(fromObject, [
-    'sdkHttpResponse',
-  ]);
+  const fromSdkHttpResponse = getField(fromRecord, 'sdkHttpResponse');
   if (fromSdkHttpResponse != null) {
-    common.setValueByPath(toObject, ['sdkHttpResponse'], fromSdkHttpResponse);
+    toObject['sdkHttpResponse'] = fromSdkHttpResponse;
   }
 
-  const fromNextPageToken = common.getValueByPath(fromObject, [
-    'nextPageToken',
-  ]);
+  const fromNextPageToken = getField(fromRecord, 'nextPageToken');
   if (fromNextPageToken != null) {
-    common.setValueByPath(toObject, ['nextPageToken'], fromNextPageToken);
+    toObject['nextPageToken'] = fromNextPageToken;
   }
 
-  const fromTuningJobs = common.getValueByPath(fromObject, ['tuningJobs']);
+  const fromTuningJobs = getField(fromRecord, 'tuningJobs');
   if (fromTuningJobs != null) {
     let transformedList = fromTuningJobs;
     if (Array.isArray(transformedList)) {
@@ -1380,7 +1319,7 @@ export function listTuningJobsResponseFromVertex(
         return tuningJobFromVertex(item, rootObject);
       });
     }
-    common.setValueByPath(toObject, ['tuningJobs'], transformedList);
+    toObject['tuningJobs'] = transformedList;
   }
 
   return toObject;
@@ -1391,16 +1330,18 @@ export function mcpServerToVertex(
   _rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  if (common.getValueByPath(fromObject, ['name']) !== undefined) {
+  if (getField(fromRecord, 'name') !== undefined) {
     throw new Error(
       'name parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.',
     );
   }
 
-  if (
-    common.getValueByPath(fromObject, ['streamableHttpTransport']) !== undefined
-  ) {
+  if (getField(fromRecord, 'streamableHttpTransport') !== undefined) {
     throw new Error(
       'streamableHttpTransport parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.',
     );
@@ -1414,157 +1355,118 @@ export function partToVertex(
   rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromMediaResolution = common.getValueByPath(fromObject, [
-    'mediaResolution',
-  ]);
+  const fromMediaResolution = getField(fromRecord, 'mediaResolution');
   if (fromMediaResolution != null) {
-    common.setValueByPath(toObject, ['mediaResolution'], fromMediaResolution);
+    toObject['mediaResolution'] = fromMediaResolution;
   }
 
-  const fromToolCall = common.getValueByPath(fromObject, ['toolCall']);
+  const fromToolCall = getField(fromRecord, 'toolCall');
   if (fromToolCall != null) {
-    common.setValueByPath(
-      toObject,
-      ['toolCall'],
-      toolCallToVertex(fromToolCall, rootObject),
-    );
+    toObject['toolCall'] = toolCallToVertex(fromToolCall, rootObject);
   }
 
-  const fromToolResponse = common.getValueByPath(fromObject, ['toolResponse']);
+  const fromToolResponse = getField(fromRecord, 'toolResponse');
   if (fromToolResponse != null) {
-    common.setValueByPath(
-      toObject,
-      ['toolResponse'],
-      toolResponseToVertex(fromToolResponse, rootObject),
+    toObject['toolResponse'] = toolResponseToVertex(
+      fromToolResponse,
+      rootObject,
     );
   }
 
-  const fromAudioTranscription = common.getValueByPath(fromObject, [
-    'audioTranscription',
-  ]);
+  const fromAudioTranscription = getField(fromRecord, 'audioTranscription');
   if (fromAudioTranscription != null) {
-    common.setValueByPath(
-      toObject,
-      ['audioTranscription'],
-      fromAudioTranscription,
-    );
+    toObject['audioTranscription'] = fromAudioTranscription;
   }
 
-  const fromCodeExecutionResult = common.getValueByPath(fromObject, [
-    'codeExecutionResult',
-  ]);
+  const fromCodeExecutionResult = getField(fromRecord, 'codeExecutionResult');
   if (fromCodeExecutionResult != null) {
-    common.setValueByPath(
-      toObject,
-      ['codeExecutionResult'],
-      fromCodeExecutionResult,
-    );
+    toObject['codeExecutionResult'] = fromCodeExecutionResult;
   }
 
-  const fromExecutableCode = common.getValueByPath(fromObject, [
-    'executableCode',
-  ]);
+  const fromExecutableCode = getField(fromRecord, 'executableCode');
   if (fromExecutableCode != null) {
-    common.setValueByPath(toObject, ['executableCode'], fromExecutableCode);
+    toObject['executableCode'] = fromExecutableCode;
   }
 
-  const fromFileData = common.getValueByPath(fromObject, ['fileData']);
+  const fromFileData = getField(fromRecord, 'fileData');
   if (fromFileData != null) {
-    common.setValueByPath(toObject, ['fileData'], fromFileData);
+    toObject['fileData'] = fromFileData;
   }
 
-  const fromFunctionCall = common.getValueByPath(fromObject, ['functionCall']);
+  const fromFunctionCall = getField(fromRecord, 'functionCall');
   if (fromFunctionCall != null) {
-    common.setValueByPath(toObject, ['functionCall'], fromFunctionCall);
+    toObject['functionCall'] = fromFunctionCall;
   }
 
-  const fromFunctionResponse = common.getValueByPath(fromObject, [
-    'functionResponse',
-  ]);
+  const fromFunctionResponse = getField(fromRecord, 'functionResponse');
   if (fromFunctionResponse != null) {
-    common.setValueByPath(toObject, ['functionResponse'], fromFunctionResponse);
+    toObject['functionResponse'] = fromFunctionResponse;
   }
 
-  const fromInlineData = common.getValueByPath(fromObject, ['inlineData']);
+  const fromInlineData = getField(fromRecord, 'inlineData');
   if (fromInlineData != null) {
-    common.setValueByPath(toObject, ['inlineData'], fromInlineData);
+    toObject['inlineData'] = fromInlineData;
   }
 
-  const fromText = common.getValueByPath(fromObject, ['text']);
+  const fromText = getField(fromRecord, 'text');
   if (fromText != null) {
-    common.setValueByPath(toObject, ['text'], fromText);
+    toObject['text'] = fromText;
   }
 
-  const fromThought = common.getValueByPath(fromObject, ['thought']);
+  const fromThought = getField(fromRecord, 'thought');
   if (fromThought != null) {
-    common.setValueByPath(toObject, ['thought'], fromThought);
+    toObject['thought'] = fromThought;
   }
 
-  const fromThoughtSignature = common.getValueByPath(fromObject, [
-    'thoughtSignature',
-  ]);
+  const fromThoughtSignature = getField(fromRecord, 'thoughtSignature');
   if (fromThoughtSignature != null) {
-    common.setValueByPath(toObject, ['thoughtSignature'], fromThoughtSignature);
+    toObject['thoughtSignature'] = fromThoughtSignature;
   }
 
-  const fromVideoMetadata = common.getValueByPath(fromObject, [
-    'videoMetadata',
-  ]);
+  const fromVideoMetadata = getField(fromRecord, 'videoMetadata');
   if (fromVideoMetadata != null) {
-    common.setValueByPath(toObject, ['videoMetadata'], fromVideoMetadata);
+    toObject['videoMetadata'] = fromVideoMetadata;
   }
 
-  if (common.getValueByPath(fromObject, ['partMetadata']) !== undefined) {
+  if (getField(fromRecord, 'partMetadata') !== undefined) {
     throw new Error(
       'partMetadata parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.',
     );
   }
 
-  const fromMediaProcessing = common.getValueByPath(fromObject, [
-    'mediaProcessing',
-  ]);
+  const fromMediaProcessing = getField(fromRecord, 'mediaProcessing');
   if (fromMediaProcessing != null) {
-    common.setValueByPath(toObject, ['mediaProcessing'], fromMediaProcessing);
+    toObject['mediaProcessing'] = fromMediaProcessing;
   }
 
-  const fromSpeechMetadata = common.getValueByPath(fromObject, [
-    'speechMetadata',
-  ]);
+  const fromSpeechMetadata = getField(fromRecord, 'speechMetadata');
   if (fromSpeechMetadata != null) {
-    common.setValueByPath(toObject, ['speechMetadata'], fromSpeechMetadata);
+    toObject['speechMetadata'] = fromSpeechMetadata;
   }
 
-  const fromDocumentMetadata = common.getValueByPath(fromObject, [
-    'documentMetadata',
-  ]);
+  const fromDocumentMetadata = getField(fromRecord, 'documentMetadata');
   if (fromDocumentMetadata != null) {
-    common.setValueByPath(toObject, ['documentMetadata'], fromDocumentMetadata);
+    toObject['documentMetadata'] = fromDocumentMetadata;
   }
 
-  const fromSpreadsheetMetadata = common.getValueByPath(fromObject, [
-    'spreadsheetMetadata',
-  ]);
+  const fromSpreadsheetMetadata = getField(fromRecord, 'spreadsheetMetadata');
   if (fromSpreadsheetMetadata != null) {
-    common.setValueByPath(
-      toObject,
-      ['spreadsheetMetadata'],
-      fromSpreadsheetMetadata,
-    );
+    toObject['spreadsheetMetadata'] = fromSpreadsheetMetadata;
   }
 
-  const fromAudioMetadata = common.getValueByPath(fromObject, [
-    'audioMetadata',
-  ]);
+  const fromAudioMetadata = getField(fromRecord, 'audioMetadata');
   if (fromAudioMetadata != null) {
-    common.setValueByPath(toObject, ['audioMetadata'], fromAudioMetadata);
+    toObject['audioMetadata'] = fromAudioMetadata;
   }
 
-  const fromImageMetadata = common.getValueByPath(fromObject, [
-    'imageMetadata',
-  ]);
+  const fromImageMetadata = getField(fromRecord, 'imageMetadata');
   if (fromImageMetadata != null) {
-    common.setValueByPath(toObject, ['imageMetadata'], fromImageMetadata);
+    toObject['imageMetadata'] = fromImageMetadata;
   }
 
   return toObject;
@@ -1575,13 +1477,17 @@ export function reinforcementTuningExampleToVertex(
   rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromReferences = common.getValueByPath(fromObject, ['references']);
+  const fromReferences = getField(fromRecord, 'references');
   if (fromReferences != null) {
-    common.setValueByPath(toObject, ['references'], fromReferences);
+    toObject['references'] = fromReferences;
   }
 
-  const fromContents = common.getValueByPath(fromObject, ['contents']);
+  const fromContents = getField(fromRecord, 'contents');
   if (fromContents != null) {
     let transformedList = fromContents;
     if (Array.isArray(transformedList)) {
@@ -1589,21 +1495,18 @@ export function reinforcementTuningExampleToVertex(
         return contentToVertex(item, rootObject);
       });
     }
-    common.setValueByPath(toObject, ['contents'], transformedList);
+    toObject['contents'] = transformedList;
   }
 
-  const fromSystemInstruction = common.getValueByPath(fromObject, [
-    'systemInstruction',
-  ]);
+  const fromSystemInstruction = getField(fromRecord, 'systemInstruction');
   if (fromSystemInstruction != null) {
-    common.setValueByPath(
-      toObject,
-      ['systemInstruction'],
-      contentToVertex(fromSystemInstruction, rootObject),
+    toObject['systemInstruction'] = contentToVertex(
+      fromSystemInstruction,
+      rootObject,
     );
   }
 
-  const fromTools = common.getValueByPath(fromObject, ['tools']);
+  const fromTools = getField(fromRecord, 'tools');
   if (fromTools != null) {
     let transformedList = fromTools;
     if (Array.isArray(transformedList)) {
@@ -1611,7 +1514,7 @@ export function reinforcementTuningExampleToVertex(
         return toolToVertex(item, rootObject);
       });
     }
-    common.setValueByPath(toObject, ['tools'], transformedList);
+    toObject['tools'] = transformedList;
   }
 
   return toObject;
@@ -1622,23 +1525,27 @@ export function toolCallToVertex(
   _rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromId = common.getValueByPath(fromObject, ['id']);
+  const fromId = getField(fromRecord, 'id');
   if (fromId != null) {
-    common.setValueByPath(toObject, ['id'], fromId);
+    toObject['id'] = fromId;
   }
 
-  const fromToolType = common.getValueByPath(fromObject, ['toolType']);
+  const fromToolType = getField(fromRecord, 'toolType');
   if (fromToolType != null) {
-    common.setValueByPath(toObject, ['toolType'], fromToolType);
+    toObject['toolType'] = fromToolType;
   }
 
-  const fromArgs = common.getValueByPath(fromObject, ['args']);
+  const fromArgs = getField(fromRecord, 'args');
   if (fromArgs != null) {
-    common.setValueByPath(toObject, ['args'], fromArgs);
+    toObject['args'] = fromArgs;
   }
 
-  if (common.getValueByPath(fromObject, ['toolName']) !== undefined) {
+  if (getField(fromRecord, 'toolName') !== undefined) {
     throw new Error(
       'toolName parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.',
     );
@@ -1652,20 +1559,24 @@ export function toolResponseToVertex(
   _rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromId = common.getValueByPath(fromObject, ['id']);
+  const fromId = getField(fromRecord, 'id');
   if (fromId != null) {
-    common.setValueByPath(toObject, ['id'], fromId);
+    toObject['id'] = fromId;
   }
 
-  const fromToolType = common.getValueByPath(fromObject, ['toolType']);
+  const fromToolType = getField(fromRecord, 'toolType');
   if (fromToolType != null) {
-    common.setValueByPath(toObject, ['toolType'], fromToolType);
+    toObject['toolType'] = fromToolType;
   }
 
-  const fromResponse = common.getValueByPath(fromObject, ['response']);
+  const fromResponse = getField(fromRecord, 'response');
   if (fromResponse != null) {
-    common.setValueByPath(toObject, ['response'], fromResponse);
+    toObject['response'] = fromResponse;
   }
 
   return toObject;
@@ -1676,18 +1587,22 @@ export function toolToVertex(
   rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromRetrieval = common.getValueByPath(fromObject, ['retrieval']);
+  const fromRetrieval = getField(fromRecord, 'retrieval');
   if (fromRetrieval != null) {
-    common.setValueByPath(toObject, ['retrieval'], fromRetrieval);
+    toObject['retrieval'] = fromRetrieval;
   }
 
-  const fromGoogleMaps = common.getValueByPath(fromObject, ['googleMaps']);
+  const fromGoogleMaps = getField(fromRecord, 'googleMaps');
   if (fromGoogleMaps != null) {
-    common.setValueByPath(toObject, ['googleMaps'], fromGoogleMaps);
+    toObject['googleMaps'] = fromGoogleMaps;
   }
 
-  const fromMcpServers = common.getValueByPath(fromObject, ['mcpServers']);
+  const fromMcpServers = getField(fromRecord, 'mcpServers');
   if (fromMcpServers != null) {
     let transformedList = fromMcpServers;
     if (Array.isArray(transformedList)) {
@@ -1695,40 +1610,30 @@ export function toolToVertex(
         return mcpServerToVertex(item, rootObject);
       });
     }
-    common.setValueByPath(toObject, ['mcpServers'], transformedList);
+    toObject['mcpServers'] = transformedList;
   }
 
-  const fromCodeExecution = common.getValueByPath(fromObject, [
-    'codeExecution',
-  ]);
+  const fromCodeExecution = getField(fromRecord, 'codeExecution');
   if (fromCodeExecution != null) {
-    common.setValueByPath(toObject, ['codeExecution'], fromCodeExecution);
+    toObject['codeExecution'] = fromCodeExecution;
   }
 
-  const fromComputerUse = common.getValueByPath(fromObject, ['computerUse']);
+  const fromComputerUse = getField(fromRecord, 'computerUse');
   if (fromComputerUse != null) {
-    common.setValueByPath(toObject, ['computerUse'], fromComputerUse);
+    toObject['computerUse'] = fromComputerUse;
   }
 
-  const fromEnterpriseWebSearch = common.getValueByPath(fromObject, [
-    'enterpriseWebSearch',
-  ]);
+  const fromEnterpriseWebSearch = getField(fromRecord, 'enterpriseWebSearch');
   if (fromEnterpriseWebSearch != null) {
-    common.setValueByPath(
-      toObject,
-      ['enterpriseWebSearch'],
-      fromEnterpriseWebSearch,
-    );
+    toObject['enterpriseWebSearch'] = fromEnterpriseWebSearch;
   }
 
-  const fromExaAiSearch = common.getValueByPath(fromObject, ['exaAiSearch']);
+  const fromExaAiSearch = getField(fromRecord, 'exaAiSearch');
   if (fromExaAiSearch != null) {
-    common.setValueByPath(toObject, ['exaAiSearch'], fromExaAiSearch);
+    toObject['exaAiSearch'] = fromExaAiSearch;
   }
 
-  const fromFunctionDeclarations = common.getValueByPath(fromObject, [
-    'functionDeclarations',
-  ]);
+  const fromFunctionDeclarations = getField(fromRecord, 'functionDeclarations');
   if (fromFunctionDeclarations != null) {
     let transformedList = fromFunctionDeclarations;
     if (Array.isArray(transformedList)) {
@@ -1736,38 +1641,33 @@ export function toolToVertex(
         return item;
       });
     }
-    common.setValueByPath(toObject, ['functionDeclarations'], transformedList);
+    toObject['functionDeclarations'] = transformedList;
   }
 
-  const fromGoogleSearch = common.getValueByPath(fromObject, ['googleSearch']);
+  const fromGoogleSearch = getField(fromRecord, 'googleSearch');
   if (fromGoogleSearch != null) {
-    common.setValueByPath(toObject, ['googleSearch'], fromGoogleSearch);
+    toObject['googleSearch'] = fromGoogleSearch;
   }
 
-  const fromGoogleSearchRetrieval = common.getValueByPath(fromObject, [
+  const fromGoogleSearchRetrieval = getField(
+    fromRecord,
     'googleSearchRetrieval',
-  ]);
+  );
   if (fromGoogleSearchRetrieval != null) {
-    common.setValueByPath(
-      toObject,
-      ['googleSearchRetrieval'],
-      fromGoogleSearchRetrieval,
-    );
+    toObject['googleSearchRetrieval'] = fromGoogleSearchRetrieval;
   }
 
-  const fromParallelAiSearch = common.getValueByPath(fromObject, [
-    'parallelAiSearch',
-  ]);
+  const fromParallelAiSearch = getField(fromRecord, 'parallelAiSearch');
   if (fromParallelAiSearch != null) {
-    common.setValueByPath(toObject, ['parallelAiSearch'], fromParallelAiSearch);
+    toObject['parallelAiSearch'] = fromParallelAiSearch;
   }
 
-  const fromUrlContext = common.getValueByPath(fromObject, ['urlContext']);
+  const fromUrlContext = getField(fromRecord, 'urlContext');
   if (fromUrlContext != null) {
-    common.setValueByPath(toObject, ['urlContext'], fromUrlContext);
+    toObject['urlContext'] = fromUrlContext;
   }
 
-  if (common.getValueByPath(fromObject, ['fileSearch']) !== undefined) {
+  if (getField(fromRecord, 'fileSearch') !== undefined) {
     throw new Error(
       'fileSearch parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.',
     );
@@ -1781,15 +1681,19 @@ export function tunedModelFromMldev(
   _rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromModel = common.getValueByPath(fromObject, ['name']);
+  const fromModel = getField(fromRecord, 'name');
   if (fromModel != null) {
-    common.setValueByPath(toObject, ['model'], fromModel);
+    toObject['model'] = fromModel;
   }
 
-  const fromEndpoint = common.getValueByPath(fromObject, ['name']);
+  const fromEndpoint = getField(fromRecord, 'name');
   if (fromEndpoint != null) {
-    common.setValueByPath(toObject, ['endpoint'], fromEndpoint);
+    toObject['endpoint'] = fromEndpoint;
   }
 
   return toObject;
@@ -1800,22 +1704,24 @@ export function tuningDatasetToMldev(
   _rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  if (common.getValueByPath(fromObject, ['gcsUri']) !== undefined) {
+  if (getField(fromRecord, 'gcsUri') !== undefined) {
     throw new Error(
       'gcsUri parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (
-    common.getValueByPath(fromObject, ['vertexDatasetResource']) !== undefined
-  ) {
+  if (getField(fromRecord, 'vertexDatasetResource') !== undefined) {
     throw new Error(
       'vertexDatasetResource parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  const fromExamples = common.getValueByPath(fromObject, ['examples']);
+  const fromExamples = getField(fromRecord, 'examples');
   if (fromExamples != null) {
     let transformedList = fromExamples;
     if (Array.isArray(transformedList)) {
@@ -1835,6 +1741,10 @@ export function tuningDatasetToVertex(
   rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
   let discriminatorGcsUri = common.getValueByPath(rootObject, [
     'config',
@@ -1844,7 +1754,7 @@ export function tuningDatasetToVertex(
     discriminatorGcsUri = 'SUPERVISED_FINE_TUNING';
   }
   if (discriminatorGcsUri === 'SUPERVISED_FINE_TUNING') {
-    const fromGcsUri = common.getValueByPath(fromObject, ['gcsUri']);
+    const fromGcsUri = getField(fromRecord, 'gcsUri');
     if (parentObject !== undefined && fromGcsUri != null) {
       common.setValueByPath(
         parentObject,
@@ -1853,7 +1763,7 @@ export function tuningDatasetToVertex(
       );
     }
   } else if (discriminatorGcsUri === 'PREFERENCE_TUNING') {
-    const fromGcsUri = common.getValueByPath(fromObject, ['gcsUri']);
+    const fromGcsUri = getField(fromRecord, 'gcsUri');
     if (parentObject !== undefined && fromGcsUri != null) {
       common.setValueByPath(
         parentObject,
@@ -1862,7 +1772,7 @@ export function tuningDatasetToVertex(
       );
     }
   } else if (discriminatorGcsUri === 'DISTILLATION') {
-    const fromGcsUri = common.getValueByPath(fromObject, ['gcsUri']);
+    const fromGcsUri = getField(fromRecord, 'gcsUri');
     if (parentObject !== undefined && fromGcsUri != null) {
       common.setValueByPath(
         parentObject,
@@ -1871,7 +1781,7 @@ export function tuningDatasetToVertex(
       );
     }
   } else if (discriminatorGcsUri === 'REINFORCEMENT_TUNING') {
-    const fromGcsUri = common.getValueByPath(fromObject, ['gcsUri']);
+    const fromGcsUri = getField(fromRecord, 'gcsUri');
     if (parentObject !== undefined && fromGcsUri != null) {
       common.setValueByPath(
         parentObject,
@@ -1889,9 +1799,10 @@ export function tuningDatasetToVertex(
     discriminatorVertexDatasetResource = 'SUPERVISED_FINE_TUNING';
   }
   if (discriminatorVertexDatasetResource === 'SUPERVISED_FINE_TUNING') {
-    const fromVertexDatasetResource = common.getValueByPath(fromObject, [
+    const fromVertexDatasetResource = getField(
+      fromRecord,
       'vertexDatasetResource',
-    ]);
+    );
     if (parentObject !== undefined && fromVertexDatasetResource != null) {
       common.setValueByPath(
         parentObject,
@@ -1900,9 +1811,10 @@ export function tuningDatasetToVertex(
       );
     }
   } else if (discriminatorVertexDatasetResource === 'PREFERENCE_TUNING') {
-    const fromVertexDatasetResource = common.getValueByPath(fromObject, [
+    const fromVertexDatasetResource = getField(
+      fromRecord,
       'vertexDatasetResource',
-    ]);
+    );
     if (parentObject !== undefined && fromVertexDatasetResource != null) {
       common.setValueByPath(
         parentObject,
@@ -1911,9 +1823,10 @@ export function tuningDatasetToVertex(
       );
     }
   } else if (discriminatorVertexDatasetResource === 'DISTILLATION') {
-    const fromVertexDatasetResource = common.getValueByPath(fromObject, [
+    const fromVertexDatasetResource = getField(
+      fromRecord,
       'vertexDatasetResource',
-    ]);
+    );
     if (parentObject !== undefined && fromVertexDatasetResource != null) {
       common.setValueByPath(
         parentObject,
@@ -1922,9 +1835,10 @@ export function tuningDatasetToVertex(
       );
     }
   } else if (discriminatorVertexDatasetResource === 'REINFORCEMENT_TUNING') {
-    const fromVertexDatasetResource = common.getValueByPath(fromObject, [
+    const fromVertexDatasetResource = getField(
+      fromRecord,
       'vertexDatasetResource',
-    ]);
+    );
     if (parentObject !== undefined && fromVertexDatasetResource != null) {
       common.setValueByPath(
         parentObject,
@@ -1933,7 +1847,7 @@ export function tuningDatasetToVertex(
       );
     }
   }
-  if (common.getValueByPath(fromObject, ['examples']) !== undefined) {
+  if (getField(fromRecord, 'examples') !== undefined) {
     throw new Error(
       'examples parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.',
     );
@@ -1947,27 +1861,29 @@ export function tuningJobFromMldev(
   rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  const fromRecord =
+    fromObject != null && typeof fromObject === 'object'
+      ? (fromObject as unknown as Record<string, unknown>)
+      : undefined;
 
-  const fromSdkHttpResponse = common.getValueByPath(fromObject, [
-    'sdkHttpResponse',
-  ]);
+  const fromSdkHttpResponse = getField(fromRecord, 'sdkHttpResponse');
   if (fromSdkHttpResponse != null) {
-    common.setValueByPath(toObject, ['sdkHttpResponse'], fromSdkHttpResponse);
+    toObject['sdkHttpResponse'] = fromSdkHttpResponse;
   }
 
-  const fromName = common.getValueByPath(fromObject, ['name']);
+  const fromName = getField(fromRecord, 'name');
   if (fromName != null) {
-    common.setValueByPath(toObject, ['name'], fromName);
+    toObject['name'] = fromName;
   }
 
-  const fromState = common.getValueByPath(fromObject, ['state']);
+  const fromState = getField(fromRecord, 'state');
   if (fromState != null) {
-    common.setValueByPath(toObject, ['state'], t.tTuningJobStatus(fromState));
+    toObject['state'] = t.tTuningJobStatus(fromState);
   }
 
-  const fromCreateTime = common.getValueByPath(fromObject, ['createTime']);
+  const fromCreateTime = getField(fromRecord, 'createTime');
   if (fromCreateTime != null) {
-    common.setValueByPath(toObject, ['createTime'], fromCreateTime);
+    toObject['createTime'] = fromCreateTime;
   }
 
   const fromStartTime = common.getValueByPath(fromObject, [
@@ -1975,7 +1891,7 @@ export function tuningJobFromMldev(
     'startTime',
   ]);
   if (fromStartTime != null) {
-    common.setValueByPath(toObject, ['startTime'], fromStartTime);
+    toObject['startTime'] = fromStartTime;
   }
 
   const fromEndTime = common.getValueByPath(fromObject, [
@@ -1983,31 +1899,27 @@ export function tuningJobFromMldev(
     'completeTime',
   ]);
   if (fromEndTime != null) {
-    common.setValueByPath(toObject, ['endTime'], fromEndTime);
+    toObject['endTime'] = fromEndTime;
   }
 
-  const fromUpdateTime = common.getValueByPath(fromObject, ['updateTime']);
+  const fromUpdateTime = getField(fromRecord, 'updateTime');
   if (fromUpdateTime != null) {
-    common.setValueByPath(toObject, ['updateTime'], fromUpdateTime);
+    toObject['updateTime'] = fromUpdateTime;
   }
 
-  const fromDescription = common.getValueByPath(fromObject, ['description']);
+  const fromDescription = getField(fromRecord, 'description');
   if (fromDescription != null) {
-    common.setValueByPath(toObject, ['description'], fromDescription);
+    toObject['description'] = fromDescription;
   }
 
-  const fromBaseModel = common.getValueByPath(fromObject, ['baseModel']);
+  const fromBaseModel = getField(fromRecord, 'baseModel');
   if (fromBaseModel != null) {
-    common.setValueByPath(toObject, ['baseModel'], fromBaseModel);
+    toObject['baseModel'] = fromBaseModel;
   }
 
   const fromTunedModel = common.getValueByPath(fromObject, ['_self']);
   if (fromTunedModel != null) {
-    common.setValueByPath(
-      toObject,
-      ['tunedModel'],
-      tunedModelFromMldev(fromTunedModel, rootObject),
-    );
+    toObject['tunedModel'] = tunedModelFromMldev(fromTunedModel, rootObject);
   }
 
   return toObject;
@@ -2018,164 +1930,135 @@ export function tuningJobFromVertex(
   rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromSdkHttpResponse = common.getValueByPath(fromObject, [
-    'sdkHttpResponse',
-  ]);
+  const fromSdkHttpResponse = getField(fromRecord, 'sdkHttpResponse');
   if (fromSdkHttpResponse != null) {
-    common.setValueByPath(toObject, ['sdkHttpResponse'], fromSdkHttpResponse);
+    toObject['sdkHttpResponse'] = fromSdkHttpResponse;
   }
 
-  const fromName = common.getValueByPath(fromObject, ['name']);
+  const fromName = getField(fromRecord, 'name');
   if (fromName != null) {
-    common.setValueByPath(toObject, ['name'], fromName);
+    toObject['name'] = fromName;
   }
 
-  const fromState = common.getValueByPath(fromObject, ['state']);
+  const fromState = getField(fromRecord, 'state');
   if (fromState != null) {
-    common.setValueByPath(toObject, ['state'], t.tTuningJobStatus(fromState));
+    toObject['state'] = t.tTuningJobStatus(fromState);
   }
 
-  const fromCreateTime = common.getValueByPath(fromObject, ['createTime']);
+  const fromCreateTime = getField(fromRecord, 'createTime');
   if (fromCreateTime != null) {
-    common.setValueByPath(toObject, ['createTime'], fromCreateTime);
+    toObject['createTime'] = fromCreateTime;
   }
 
-  const fromStartTime = common.getValueByPath(fromObject, ['startTime']);
+  const fromStartTime = getField(fromRecord, 'startTime');
   if (fromStartTime != null) {
-    common.setValueByPath(toObject, ['startTime'], fromStartTime);
+    toObject['startTime'] = fromStartTime;
   }
 
-  const fromEndTime = common.getValueByPath(fromObject, ['endTime']);
+  const fromEndTime = getField(fromRecord, 'endTime');
   if (fromEndTime != null) {
-    common.setValueByPath(toObject, ['endTime'], fromEndTime);
+    toObject['endTime'] = fromEndTime;
   }
 
-  const fromUpdateTime = common.getValueByPath(fromObject, ['updateTime']);
+  const fromUpdateTime = getField(fromRecord, 'updateTime');
   if (fromUpdateTime != null) {
-    common.setValueByPath(toObject, ['updateTime'], fromUpdateTime);
+    toObject['updateTime'] = fromUpdateTime;
   }
 
-  const fromError = common.getValueByPath(fromObject, ['error']);
+  const fromError = getField(fromRecord, 'error');
   if (fromError != null) {
-    common.setValueByPath(toObject, ['error'], fromError);
+    toObject['error'] = fromError;
   }
 
-  const fromDescription = common.getValueByPath(fromObject, ['description']);
+  const fromDescription = getField(fromRecord, 'description');
   if (fromDescription != null) {
-    common.setValueByPath(toObject, ['description'], fromDescription);
+    toObject['description'] = fromDescription;
   }
 
-  const fromBaseModel = common.getValueByPath(fromObject, ['baseModel']);
+  const fromBaseModel = getField(fromRecord, 'baseModel');
   if (fromBaseModel != null) {
-    common.setValueByPath(toObject, ['baseModel'], fromBaseModel);
+    toObject['baseModel'] = fromBaseModel;
   }
 
-  const fromTunedModel = common.getValueByPath(fromObject, ['tunedModel']);
+  const fromTunedModel = getField(fromRecord, 'tunedModel');
   if (fromTunedModel != null) {
-    common.setValueByPath(toObject, ['tunedModel'], fromTunedModel);
+    toObject['tunedModel'] = fromTunedModel;
   }
 
-  const fromPreTunedModel = common.getValueByPath(fromObject, [
-    'preTunedModel',
-  ]);
+  const fromPreTunedModel = getField(fromRecord, 'preTunedModel');
   if (fromPreTunedModel != null) {
-    common.setValueByPath(toObject, ['preTunedModel'], fromPreTunedModel);
+    toObject['preTunedModel'] = fromPreTunedModel;
   }
 
-  const fromSupervisedTuningSpec = common.getValueByPath(fromObject, [
-    'supervisedTuningSpec',
-  ]);
+  const fromSupervisedTuningSpec = getField(fromRecord, 'supervisedTuningSpec');
   if (fromSupervisedTuningSpec != null) {
-    common.setValueByPath(
-      toObject,
-      ['supervisedTuningSpec'],
-      fromSupervisedTuningSpec,
-    );
+    toObject['supervisedTuningSpec'] = fromSupervisedTuningSpec;
   }
 
-  const fromPreferenceOptimizationSpec = common.getValueByPath(fromObject, [
+  const fromPreferenceOptimizationSpec = getField(
+    fromRecord,
     'preferenceOptimizationSpec',
-  ]);
+  );
   if (fromPreferenceOptimizationSpec != null) {
-    common.setValueByPath(
-      toObject,
-      ['preferenceOptimizationSpec'],
-      fromPreferenceOptimizationSpec,
-    );
+    toObject['preferenceOptimizationSpec'] = fromPreferenceOptimizationSpec;
   }
 
-  const fromDistillationSamplingSpec = common.getValueByPath(fromObject, [
+  const fromDistillationSamplingSpec = getField(
+    fromRecord,
     'distillationSamplingSpec',
-  ]);
+  );
   if (fromDistillationSamplingSpec != null) {
-    common.setValueByPath(
-      toObject,
-      ['distillationSamplingSpec'],
-      distillationSamplingSpecFromVertex(
-        fromDistillationSamplingSpec,
-        rootObject,
-      ),
+    toObject['distillationSamplingSpec'] = distillationSamplingSpecFromVertex(
+      fromDistillationSamplingSpec,
+      rootObject,
     );
   }
 
-  const fromDistillationSpec = common.getValueByPath(fromObject, [
-    'distillationSpec',
-  ]);
+  const fromDistillationSpec = getField(fromRecord, 'distillationSpec');
   if (fromDistillationSpec != null) {
-    common.setValueByPath(
-      toObject,
-      ['distillationSpec'],
-      distillationSpecFromVertex(fromDistillationSpec, rootObject),
+    toObject['distillationSpec'] = distillationSpecFromVertex(
+      fromDistillationSpec,
+      rootObject,
     );
   }
 
-  const fromReinforcementTuningSpec = common.getValueByPath(fromObject, [
+  const fromReinforcementTuningSpec = getField(
+    fromRecord,
     'reinforcementTuningSpec',
-  ]);
+  );
   if (fromReinforcementTuningSpec != null) {
-    common.setValueByPath(
-      toObject,
-      ['reinforcementTuningSpec'],
-      fromReinforcementTuningSpec,
-    );
+    toObject['reinforcementTuningSpec'] = fromReinforcementTuningSpec;
   }
 
-  const fromTuningDataStats = common.getValueByPath(fromObject, [
-    'tuningDataStats',
-  ]);
+  const fromTuningDataStats = getField(fromRecord, 'tuningDataStats');
   if (fromTuningDataStats != null) {
-    common.setValueByPath(toObject, ['tuningDataStats'], fromTuningDataStats);
+    toObject['tuningDataStats'] = fromTuningDataStats;
   }
 
-  const fromEncryptionSpec = common.getValueByPath(fromObject, [
-    'encryptionSpec',
-  ]);
+  const fromEncryptionSpec = getField(fromRecord, 'encryptionSpec');
   if (fromEncryptionSpec != null) {
-    common.setValueByPath(toObject, ['encryptionSpec'], fromEncryptionSpec);
+    toObject['encryptionSpec'] = fromEncryptionSpec;
   }
 
-  const fromPartnerModelTuningSpec = common.getValueByPath(fromObject, [
+  const fromPartnerModelTuningSpec = getField(
+    fromRecord,
     'partnerModelTuningSpec',
-  ]);
+  );
   if (fromPartnerModelTuningSpec != null) {
-    common.setValueByPath(
-      toObject,
-      ['partnerModelTuningSpec'],
-      fromPartnerModelTuningSpec,
-    );
+    toObject['partnerModelTuningSpec'] = fromPartnerModelTuningSpec;
   }
 
-  const fromCustomBaseModel = common.getValueByPath(fromObject, [
-    'customBaseModel',
-  ]);
+  const fromCustomBaseModel = getField(fromRecord, 'customBaseModel');
   if (fromCustomBaseModel != null) {
-    common.setValueByPath(toObject, ['customBaseModel'], fromCustomBaseModel);
+    toObject['customBaseModel'] = fromCustomBaseModel;
   }
 
-  const fromEvaluateDatasetRuns = common.getValueByPath(fromObject, [
-    'evaluateDatasetRuns',
-  ]);
+  const fromEvaluateDatasetRuns = getField(fromRecord, 'evaluateDatasetRuns');
   if (fromEvaluateDatasetRuns != null) {
     let transformedList = fromEvaluateDatasetRuns;
     if (Array.isArray(transformedList)) {
@@ -2183,110 +2066,75 @@ export function tuningJobFromVertex(
         return item;
       });
     }
-    common.setValueByPath(toObject, ['evaluateDatasetRuns'], transformedList);
+    toObject['evaluateDatasetRuns'] = transformedList;
   }
 
-  const fromExperiment = common.getValueByPath(fromObject, ['experiment']);
+  const fromExperiment = getField(fromRecord, 'experiment');
   if (fromExperiment != null) {
-    common.setValueByPath(toObject, ['experiment'], fromExperiment);
+    toObject['experiment'] = fromExperiment;
   }
 
-  const fromFullFineTuningSpec = common.getValueByPath(fromObject, [
-    'fullFineTuningSpec',
-  ]);
+  const fromFullFineTuningSpec = getField(fromRecord, 'fullFineTuningSpec');
   if (fromFullFineTuningSpec != null) {
-    common.setValueByPath(
-      toObject,
-      ['fullFineTuningSpec'],
-      fromFullFineTuningSpec,
-    );
+    toObject['fullFineTuningSpec'] = fromFullFineTuningSpec;
   }
 
-  const fromLabels = common.getValueByPath(fromObject, ['labels']);
+  const fromLabels = getField(fromRecord, 'labels');
   if (fromLabels != null) {
-    common.setValueByPath(toObject, ['labels'], fromLabels);
+    toObject['labels'] = fromLabels;
   }
 
-  const fromOutputUri = common.getValueByPath(fromObject, ['outputUri']);
+  const fromOutputUri = getField(fromRecord, 'outputUri');
   if (fromOutputUri != null) {
-    common.setValueByPath(toObject, ['outputUri'], fromOutputUri);
+    toObject['outputUri'] = fromOutputUri;
   }
 
-  const fromPipelineJob = common.getValueByPath(fromObject, ['pipelineJob']);
+  const fromPipelineJob = getField(fromRecord, 'pipelineJob');
   if (fromPipelineJob != null) {
-    common.setValueByPath(toObject, ['pipelineJob'], fromPipelineJob);
+    toObject['pipelineJob'] = fromPipelineJob;
   }
 
-  const fromServiceAccount = common.getValueByPath(fromObject, [
-    'serviceAccount',
-  ]);
+  const fromServiceAccount = getField(fromRecord, 'serviceAccount');
   if (fromServiceAccount != null) {
-    common.setValueByPath(toObject, ['serviceAccount'], fromServiceAccount);
+    toObject['serviceAccount'] = fromServiceAccount;
   }
 
-  const fromTunedModelDisplayName = common.getValueByPath(fromObject, [
+  const fromTunedModelDisplayName = getField(
+    fromRecord,
     'tunedModelDisplayName',
-  ]);
+  );
   if (fromTunedModelDisplayName != null) {
-    common.setValueByPath(
-      toObject,
-      ['tunedModelDisplayName'],
-      fromTunedModelDisplayName,
-    );
+    toObject['tunedModelDisplayName'] = fromTunedModelDisplayName;
   }
 
-  const fromTuningJobMetadata = common.getValueByPath(fromObject, [
-    'tuningJobMetadata',
-  ]);
+  const fromTuningJobMetadata = getField(fromRecord, 'tuningJobMetadata');
   if (fromTuningJobMetadata != null) {
-    common.setValueByPath(
-      toObject,
-      ['tuningJobMetadata'],
-      fromTuningJobMetadata,
-    );
+    toObject['tuningJobMetadata'] = fromTuningJobMetadata;
   }
 
-  const fromTuningJobState = common.getValueByPath(fromObject, [
-    'tuningJobState',
-  ]);
+  const fromTuningJobState = getField(fromRecord, 'tuningJobState');
   if (fromTuningJobState != null) {
-    common.setValueByPath(toObject, ['tuningJobState'], fromTuningJobState);
+    toObject['tuningJobState'] = fromTuningJobState;
   }
 
-  const fromVeoLoraTuningSpec = common.getValueByPath(fromObject, [
-    'veoLoraTuningSpec',
-  ]);
+  const fromVeoLoraTuningSpec = getField(fromRecord, 'veoLoraTuningSpec');
   if (fromVeoLoraTuningSpec != null) {
-    common.setValueByPath(
-      toObject,
-      ['veoLoraTuningSpec'],
-      fromVeoLoraTuningSpec,
-    );
+    toObject['veoLoraTuningSpec'] = fromVeoLoraTuningSpec;
   }
 
-  const fromVeoTuningSpec = common.getValueByPath(fromObject, [
-    'veoTuningSpec',
-  ]);
+  const fromVeoTuningSpec = getField(fromRecord, 'veoTuningSpec');
   if (fromVeoTuningSpec != null) {
-    common.setValueByPath(toObject, ['veoTuningSpec'], fromVeoTuningSpec);
+    toObject['veoTuningSpec'] = fromVeoTuningSpec;
   }
 
-  const fromGcsMetricsUri = common.getValueByPath(fromObject, [
-    'gcsMetricsUri',
-  ]);
+  const fromGcsMetricsUri = getField(fromRecord, 'gcsMetricsUri');
   if (fromGcsMetricsUri != null) {
-    common.setValueByPath(toObject, ['gcsMetricsUri'], fromGcsMetricsUri);
+    toObject['gcsMetricsUri'] = fromGcsMetricsUri;
   }
 
-  const fromOmniLoraTuningSpec = common.getValueByPath(fromObject, [
-    'omniLoraTuningSpec',
-  ]);
+  const fromOmniLoraTuningSpec = getField(fromRecord, 'omniLoraTuningSpec');
   if (fromOmniLoraTuningSpec != null) {
-    common.setValueByPath(
-      toObject,
-      ['omniLoraTuningSpec'],
-      fromOmniLoraTuningSpec,
-    );
+    toObject['omniLoraTuningSpec'] = fromOmniLoraTuningSpec;
   }
 
   return toObject;
@@ -2297,32 +2145,34 @@ export function tuningOperationFromMldev(
   _rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromSdkHttpResponse = common.getValueByPath(fromObject, [
-    'sdkHttpResponse',
-  ]);
+  const fromSdkHttpResponse = getField(fromRecord, 'sdkHttpResponse');
   if (fromSdkHttpResponse != null) {
-    common.setValueByPath(toObject, ['sdkHttpResponse'], fromSdkHttpResponse);
+    toObject['sdkHttpResponse'] = fromSdkHttpResponse;
   }
 
-  const fromName = common.getValueByPath(fromObject, ['name']);
+  const fromName = getField(fromRecord, 'name');
   if (fromName != null) {
-    common.setValueByPath(toObject, ['name'], fromName);
+    toObject['name'] = fromName;
   }
 
-  const fromMetadata = common.getValueByPath(fromObject, ['metadata']);
+  const fromMetadata = getField(fromRecord, 'metadata');
   if (fromMetadata != null) {
-    common.setValueByPath(toObject, ['metadata'], fromMetadata);
+    toObject['metadata'] = fromMetadata;
   }
 
-  const fromDone = common.getValueByPath(fromObject, ['done']);
+  const fromDone = getField(fromRecord, 'done');
   if (fromDone != null) {
-    common.setValueByPath(toObject, ['done'], fromDone);
+    toObject['done'] = fromDone;
   }
 
-  const fromError = common.getValueByPath(fromObject, ['error']);
+  const fromError = getField(fromRecord, 'error');
   if (fromError != null) {
-    common.setValueByPath(toObject, ['error'], fromError);
+    toObject['error'] = fromError;
   }
 
   return toObject;
@@ -2333,15 +2183,20 @@ export function tuningValidationDatasetToVertex(
   _rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromGcsUri = common.getValueByPath(fromObject, ['gcsUri']);
+  const fromGcsUri = getField(fromRecord, 'gcsUri');
   if (fromGcsUri != null) {
     common.setValueByPath(toObject, ['validationDatasetUri'], fromGcsUri);
   }
 
-  const fromVertexDatasetResource = common.getValueByPath(fromObject, [
+  const fromVertexDatasetResource = getField(
+    fromRecord,
     'vertexDatasetResource',
-  ]);
+  );
   if (fromVertexDatasetResource != null) {
     common.setValueByPath(
       toObject,
@@ -2358,52 +2213,43 @@ export function validateRewardParametersToVertex(
   rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromParent = common.getValueByPath(fromObject, ['parent']);
+  const fromParent = getField(fromRecord, 'parent');
   if (fromParent != null) {
     common.setValueByPath(toObject, ['_url', 'parent'], fromParent);
   }
 
-  const fromSampleResponse = common.getValueByPath(fromObject, [
-    'sampleResponse',
-  ]);
+  const fromSampleResponse = getField(fromRecord, 'sampleResponse');
   if (fromSampleResponse != null) {
-    common.setValueByPath(
-      toObject,
-      ['sampleResponse'],
-      contentToVertex(fromSampleResponse, rootObject),
+    toObject['sampleResponse'] = contentToVertex(
+      fromSampleResponse,
+      rootObject,
     );
   }
 
-  const fromExample = common.getValueByPath(fromObject, ['example']);
+  const fromExample = getField(fromRecord, 'example');
   if (fromExample != null) {
-    common.setValueByPath(
-      toObject,
-      ['example'],
-      reinforcementTuningExampleToVertex(fromExample, rootObject),
+    toObject['example'] = reinforcementTuningExampleToVertex(
+      fromExample,
+      rootObject,
     );
   }
 
-  const fromSingleRewardConfig = common.getValueByPath(fromObject, [
-    'singleRewardConfig',
-  ]);
+  const fromSingleRewardConfig = getField(fromRecord, 'singleRewardConfig');
   if (fromSingleRewardConfig != null) {
-    common.setValueByPath(
-      toObject,
-      ['singleRewardConfig'],
-      fromSingleRewardConfig,
-    );
+    toObject['singleRewardConfig'] = fromSingleRewardConfig;
   }
 
-  const fromCompositeRewardConfig = common.getValueByPath(fromObject, [
+  const fromCompositeRewardConfig = getField(
+    fromRecord,
     'compositeRewardConfig',
-  ]);
+  );
   if (fromCompositeRewardConfig != null) {
-    common.setValueByPath(
-      toObject,
-      ['compositeRewardConfig'],
-      fromCompositeRewardConfig,
-    );
+    toObject['compositeRewardConfig'] = fromCompositeRewardConfig;
   }
 
   return toObject;
@@ -2414,35 +2260,29 @@ export function validateRewardResponseFromVertex(
   _rootObject?: unknown,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromSdkHttpResponse = common.getValueByPath(fromObject, [
-    'sdkHttpResponse',
-  ]);
+  const fromSdkHttpResponse = getField(fromRecord, 'sdkHttpResponse');
   if (fromSdkHttpResponse != null) {
-    common.setValueByPath(toObject, ['sdkHttpResponse'], fromSdkHttpResponse);
+    toObject['sdkHttpResponse'] = fromSdkHttpResponse;
   }
 
-  const fromOverallReward = common.getValueByPath(fromObject, [
-    'overallReward',
-  ]);
+  const fromOverallReward = getField(fromRecord, 'overallReward');
   if (fromOverallReward != null) {
-    common.setValueByPath(toObject, ['overallReward'], fromOverallReward);
+    toObject['overallReward'] = fromOverallReward;
   }
 
-  const fromError = common.getValueByPath(fromObject, ['error']);
+  const fromError = getField(fromRecord, 'error');
   if (fromError != null) {
-    common.setValueByPath(toObject, ['error'], fromError);
+    toObject['error'] = fromError;
   }
 
-  const fromRewardInfoDetails = common.getValueByPath(fromObject, [
-    'rewardInfoDetails',
-  ]);
+  const fromRewardInfoDetails = getField(fromRecord, 'rewardInfoDetails');
   if (fromRewardInfoDetails != null) {
-    common.setValueByPath(
-      toObject,
-      ['rewardInfoDetails'],
-      fromRewardInfoDetails,
-    );
+    toObject['rewardInfoDetails'] = fromRewardInfoDetails;
   }
 
   return toObject;

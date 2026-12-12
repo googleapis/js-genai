@@ -10,24 +10,45 @@ import * as t from '../_base_transformers.js';
 import * as common from '../_common.js';
 import type * as types from '../types.js';
 
+function getField(
+  fromObject: Record<string, unknown> | undefined,
+  key: string,
+): unknown {
+  if (fromObject === undefined) {
+    return undefined;
+  }
+  try {
+    return fromObject[key];
+  } catch (error) {
+    if (error instanceof TypeError) {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
 export function fetchPredictOperationParametersToMldev(
   fromObject: types.FetchPredictOperationParameters,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  if (common.getValueByPath(fromObject, ['operationName']) !== undefined) {
+  if (getField(fromRecord, 'operationName') !== undefined) {
     throw new Error(
       'operationName parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['resourceName']) !== undefined) {
+  if (getField(fromRecord, 'resourceName') !== undefined) {
     throw new Error(
       'resourceName parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['config']) !== undefined) {
+  if (getField(fromRecord, 'config') !== undefined) {
     throw new Error(
       'config parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
@@ -40,15 +61,17 @@ export function fetchPredictOperationParametersToVertex(
   fromObject: types.FetchPredictOperationParameters,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromOperationName = common.getValueByPath(fromObject, [
-    'operationName',
-  ]);
+  const fromOperationName = getField(fromRecord, 'operationName');
   if (fromOperationName != null) {
-    common.setValueByPath(toObject, ['operationName'], fromOperationName);
+    toObject['operationName'] = fromOperationName;
   }
 
-  const fromResourceName = common.getValueByPath(fromObject, ['resourceName']);
+  const fromResourceName = getField(fromRecord, 'resourceName');
   if (fromResourceName != null) {
     common.setValueByPath(toObject, ['_url', 'resourceName'], fromResourceName);
   }
@@ -60,25 +83,29 @@ export function generateVideosOperationFromMldev(
   fromObject: types.GenerateVideosOperation,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromName = common.getValueByPath(fromObject, ['name']);
+  const fromName = getField(fromRecord, 'name');
   if (fromName != null) {
-    common.setValueByPath(toObject, ['name'], fromName);
+    toObject['name'] = fromName;
   }
 
-  const fromMetadata = common.getValueByPath(fromObject, ['metadata']);
+  const fromMetadata = getField(fromRecord, 'metadata');
   if (fromMetadata != null) {
-    common.setValueByPath(toObject, ['metadata'], fromMetadata);
+    toObject['metadata'] = fromMetadata;
   }
 
-  const fromDone = common.getValueByPath(fromObject, ['done']);
+  const fromDone = getField(fromRecord, 'done');
   if (fromDone != null) {
-    common.setValueByPath(toObject, ['done'], fromDone);
+    toObject['done'] = fromDone;
   }
 
-  const fromError = common.getValueByPath(fromObject, ['error']);
+  const fromError = getField(fromRecord, 'error');
   if (fromError != null) {
-    common.setValueByPath(toObject, ['error'], fromError);
+    toObject['error'] = fromError;
   }
 
   const fromResponse = common.getValueByPath(fromObject, [
@@ -86,11 +113,7 @@ export function generateVideosOperationFromMldev(
     'generateVideoResponse',
   ]);
   if (fromResponse != null) {
-    common.setValueByPath(
-      toObject,
-      ['response'],
-      generateVideosResponseFromMldev(fromResponse),
-    );
+    toObject['response'] = generateVideosResponseFromMldev(fromResponse);
   }
 
   return toObject;
@@ -100,34 +123,34 @@ export function generateVideosOperationFromVertex(
   fromObject: types.GenerateVideosOperation,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromName = common.getValueByPath(fromObject, ['name']);
+  const fromName = getField(fromRecord, 'name');
   if (fromName != null) {
-    common.setValueByPath(toObject, ['name'], fromName);
+    toObject['name'] = fromName;
   }
 
-  const fromMetadata = common.getValueByPath(fromObject, ['metadata']);
+  const fromMetadata = getField(fromRecord, 'metadata');
   if (fromMetadata != null) {
-    common.setValueByPath(toObject, ['metadata'], fromMetadata);
+    toObject['metadata'] = fromMetadata;
   }
 
-  const fromDone = common.getValueByPath(fromObject, ['done']);
+  const fromDone = getField(fromRecord, 'done');
   if (fromDone != null) {
-    common.setValueByPath(toObject, ['done'], fromDone);
+    toObject['done'] = fromDone;
   }
 
-  const fromError = common.getValueByPath(fromObject, ['error']);
+  const fromError = getField(fromRecord, 'error');
   if (fromError != null) {
-    common.setValueByPath(toObject, ['error'], fromError);
+    toObject['error'] = fromError;
   }
 
-  const fromResponse = common.getValueByPath(fromObject, ['response']);
+  const fromResponse = getField(fromRecord, 'response');
   if (fromResponse != null) {
-    common.setValueByPath(
-      toObject,
-      ['response'],
-      generateVideosResponseFromVertex(fromResponse),
-    );
+    toObject['response'] = generateVideosResponseFromVertex(fromResponse);
   }
 
   return toObject;
@@ -137,10 +160,12 @@ export function generateVideosResponseFromMldev(
   fromObject: types.GenerateVideosResponse,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromGeneratedVideos = common.getValueByPath(fromObject, [
-    'generatedSamples',
-  ]);
+  const fromGeneratedVideos = getField(fromRecord, 'generatedSamples');
   if (fromGeneratedVideos != null) {
     let transformedList = fromGeneratedVideos;
     if (Array.isArray(transformedList)) {
@@ -148,29 +173,23 @@ export function generateVideosResponseFromMldev(
         return generatedVideoFromMldev(item);
       });
     }
-    common.setValueByPath(toObject, ['generatedVideos'], transformedList);
+    toObject['generatedVideos'] = transformedList;
   }
 
-  const fromRaiMediaFilteredCount = common.getValueByPath(fromObject, [
+  const fromRaiMediaFilteredCount = getField(
+    fromRecord,
     'raiMediaFilteredCount',
-  ]);
+  );
   if (fromRaiMediaFilteredCount != null) {
-    common.setValueByPath(
-      toObject,
-      ['raiMediaFilteredCount'],
-      fromRaiMediaFilteredCount,
-    );
+    toObject['raiMediaFilteredCount'] = fromRaiMediaFilteredCount;
   }
 
-  const fromRaiMediaFilteredReasons = common.getValueByPath(fromObject, [
+  const fromRaiMediaFilteredReasons = getField(
+    fromRecord,
     'raiMediaFilteredReasons',
-  ]);
+  );
   if (fromRaiMediaFilteredReasons != null) {
-    common.setValueByPath(
-      toObject,
-      ['raiMediaFilteredReasons'],
-      fromRaiMediaFilteredReasons,
-    );
+    toObject['raiMediaFilteredReasons'] = fromRaiMediaFilteredReasons;
   }
 
   return toObject;
@@ -180,8 +199,12 @@ export function generateVideosResponseFromVertex(
   fromObject: types.GenerateVideosResponse,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromGeneratedVideos = common.getValueByPath(fromObject, ['videos']);
+  const fromGeneratedVideos = getField(fromRecord, 'videos');
   if (fromGeneratedVideos != null) {
     let transformedList = fromGeneratedVideos;
     if (Array.isArray(transformedList)) {
@@ -189,29 +212,23 @@ export function generateVideosResponseFromVertex(
         return generatedVideoFromVertex(item);
       });
     }
-    common.setValueByPath(toObject, ['generatedVideos'], transformedList);
+    toObject['generatedVideos'] = transformedList;
   }
 
-  const fromRaiMediaFilteredCount = common.getValueByPath(fromObject, [
+  const fromRaiMediaFilteredCount = getField(
+    fromRecord,
     'raiMediaFilteredCount',
-  ]);
+  );
   if (fromRaiMediaFilteredCount != null) {
-    common.setValueByPath(
-      toObject,
-      ['raiMediaFilteredCount'],
-      fromRaiMediaFilteredCount,
-    );
+    toObject['raiMediaFilteredCount'] = fromRaiMediaFilteredCount;
   }
 
-  const fromRaiMediaFilteredReasons = common.getValueByPath(fromObject, [
+  const fromRaiMediaFilteredReasons = getField(
+    fromRecord,
     'raiMediaFilteredReasons',
-  ]);
+  );
   if (fromRaiMediaFilteredReasons != null) {
-    common.setValueByPath(
-      toObject,
-      ['raiMediaFilteredReasons'],
-      fromRaiMediaFilteredReasons,
-    );
+    toObject['raiMediaFilteredReasons'] = fromRaiMediaFilteredReasons;
   }
 
   return toObject;
@@ -221,10 +238,14 @@ export function generatedVideoFromMldev(
   fromObject: types.GeneratedVideo,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromVideo = common.getValueByPath(fromObject, ['video']);
+  const fromVideo = getField(fromRecord, 'video');
   if (fromVideo != null) {
-    common.setValueByPath(toObject, ['video'], videoFromMldev(fromVideo));
+    toObject['video'] = videoFromMldev(fromVideo);
   }
 
   return toObject;
@@ -237,7 +258,7 @@ export function generatedVideoFromVertex(
 
   const fromVideo = common.getValueByPath(fromObject, ['_self']);
   if (fromVideo != null) {
-    common.setValueByPath(toObject, ['video'], videoFromVertex(fromVideo));
+    toObject['video'] = videoFromVertex(fromVideo);
   }
 
   return toObject;
@@ -247,10 +268,12 @@ export function getOperationParametersToMldev(
   fromObject: types.GetOperationParameters,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromOperationName = common.getValueByPath(fromObject, [
-    'operationName',
-  ]);
+  const fromOperationName = getField(fromRecord, 'operationName');
   if (fromOperationName != null) {
     common.setValueByPath(
       toObject,
@@ -266,10 +289,12 @@ export function getOperationParametersToVertex(
   fromObject: types.GetOperationParameters,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromOperationName = common.getValueByPath(fromObject, [
-    'operationName',
-  ]);
+  const fromOperationName = getField(fromRecord, 'operationName');
   if (fromOperationName != null) {
     common.setValueByPath(
       toObject,
@@ -285,34 +310,34 @@ export function importFileOperationFromMldev(
   fromObject: types.ImportFileOperation,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromName = common.getValueByPath(fromObject, ['name']);
+  const fromName = getField(fromRecord, 'name');
   if (fromName != null) {
-    common.setValueByPath(toObject, ['name'], fromName);
+    toObject['name'] = fromName;
   }
 
-  const fromMetadata = common.getValueByPath(fromObject, ['metadata']);
+  const fromMetadata = getField(fromRecord, 'metadata');
   if (fromMetadata != null) {
-    common.setValueByPath(toObject, ['metadata'], fromMetadata);
+    toObject['metadata'] = fromMetadata;
   }
 
-  const fromDone = common.getValueByPath(fromObject, ['done']);
+  const fromDone = getField(fromRecord, 'done');
   if (fromDone != null) {
-    common.setValueByPath(toObject, ['done'], fromDone);
+    toObject['done'] = fromDone;
   }
 
-  const fromError = common.getValueByPath(fromObject, ['error']);
+  const fromError = getField(fromRecord, 'error');
   if (fromError != null) {
-    common.setValueByPath(toObject, ['error'], fromError);
+    toObject['error'] = fromError;
   }
 
-  const fromResponse = common.getValueByPath(fromObject, ['response']);
+  const fromResponse = getField(fromRecord, 'response');
   if (fromResponse != null) {
-    common.setValueByPath(
-      toObject,
-      ['response'],
-      importFileResponseFromMldev(fromResponse),
-    );
+    toObject['response'] = importFileResponseFromMldev(fromResponse);
   }
 
   return toObject;
@@ -322,22 +347,24 @@ export function importFileResponseFromMldev(
   fromObject: types.ImportFileResponse,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromSdkHttpResponse = common.getValueByPath(fromObject, [
-    'sdkHttpResponse',
-  ]);
+  const fromSdkHttpResponse = getField(fromRecord, 'sdkHttpResponse');
   if (fromSdkHttpResponse != null) {
-    common.setValueByPath(toObject, ['sdkHttpResponse'], fromSdkHttpResponse);
+    toObject['sdkHttpResponse'] = fromSdkHttpResponse;
   }
 
-  const fromParent = common.getValueByPath(fromObject, ['parent']);
+  const fromParent = getField(fromRecord, 'parent');
   if (fromParent != null) {
-    common.setValueByPath(toObject, ['parent'], fromParent);
+    toObject['parent'] = fromParent;
   }
 
-  const fromDocumentName = common.getValueByPath(fromObject, ['documentName']);
+  const fromDocumentName = getField(fromRecord, 'documentName');
   if (fromDocumentName != null) {
-    common.setValueByPath(toObject, ['documentName'], fromDocumentName);
+    toObject['documentName'] = fromDocumentName;
   }
 
   return toObject;
@@ -347,34 +374,35 @@ export function uploadToFileSearchStoreOperationFromMldev(
   fromObject: types.UploadToFileSearchStoreOperation,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromName = common.getValueByPath(fromObject, ['name']);
+  const fromName = getField(fromRecord, 'name');
   if (fromName != null) {
-    common.setValueByPath(toObject, ['name'], fromName);
+    toObject['name'] = fromName;
   }
 
-  const fromMetadata = common.getValueByPath(fromObject, ['metadata']);
+  const fromMetadata = getField(fromRecord, 'metadata');
   if (fromMetadata != null) {
-    common.setValueByPath(toObject, ['metadata'], fromMetadata);
+    toObject['metadata'] = fromMetadata;
   }
 
-  const fromDone = common.getValueByPath(fromObject, ['done']);
+  const fromDone = getField(fromRecord, 'done');
   if (fromDone != null) {
-    common.setValueByPath(toObject, ['done'], fromDone);
+    toObject['done'] = fromDone;
   }
 
-  const fromError = common.getValueByPath(fromObject, ['error']);
+  const fromError = getField(fromRecord, 'error');
   if (fromError != null) {
-    common.setValueByPath(toObject, ['error'], fromError);
+    toObject['error'] = fromError;
   }
 
-  const fromResponse = common.getValueByPath(fromObject, ['response']);
+  const fromResponse = getField(fromRecord, 'response');
   if (fromResponse != null) {
-    common.setValueByPath(
-      toObject,
-      ['response'],
-      uploadToFileSearchStoreResponseFromMldev(fromResponse),
-    );
+    toObject['response'] =
+      uploadToFileSearchStoreResponseFromMldev(fromResponse);
   }
 
   return toObject;
@@ -384,22 +412,24 @@ export function uploadToFileSearchStoreResponseFromMldev(
   fromObject: types.UploadToFileSearchStoreResponse,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromSdkHttpResponse = common.getValueByPath(fromObject, [
-    'sdkHttpResponse',
-  ]);
+  const fromSdkHttpResponse = getField(fromRecord, 'sdkHttpResponse');
   if (fromSdkHttpResponse != null) {
-    common.setValueByPath(toObject, ['sdkHttpResponse'], fromSdkHttpResponse);
+    toObject['sdkHttpResponse'] = fromSdkHttpResponse;
   }
 
-  const fromParent = common.getValueByPath(fromObject, ['parent']);
+  const fromParent = getField(fromRecord, 'parent');
   if (fromParent != null) {
-    common.setValueByPath(toObject, ['parent'], fromParent);
+    toObject['parent'] = fromParent;
   }
 
-  const fromDocumentName = common.getValueByPath(fromObject, ['documentName']);
+  const fromDocumentName = getField(fromRecord, 'documentName');
   if (fromDocumentName != null) {
-    common.setValueByPath(toObject, ['documentName'], fromDocumentName);
+    toObject['documentName'] = fromDocumentName;
   }
 
   return toObject;
@@ -409,20 +439,24 @@ export function videoFromMldev(
   fromObject: types.Video,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromUri = common.getValueByPath(fromObject, ['uri']);
+  const fromUri = getField(fromRecord, 'uri');
   if (fromUri != null) {
-    common.setValueByPath(toObject, ['uri'], fromUri);
+    toObject['uri'] = fromUri;
   }
 
-  const fromVideoBytes = common.getValueByPath(fromObject, ['encodedVideo']);
+  const fromVideoBytes = getField(fromRecord, 'encodedVideo');
   if (fromVideoBytes != null) {
-    common.setValueByPath(toObject, ['videoBytes'], t.tBytes(fromVideoBytes));
+    toObject['videoBytes'] = t.tBytes(fromVideoBytes);
   }
 
-  const fromMimeType = common.getValueByPath(fromObject, ['encoding']);
+  const fromMimeType = getField(fromRecord, 'encoding');
   if (fromMimeType != null) {
-    common.setValueByPath(toObject, ['mimeType'], fromMimeType);
+    toObject['mimeType'] = fromMimeType;
   }
 
   return toObject;
@@ -432,22 +466,24 @@ export function videoFromVertex(
   fromObject: types.Video,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromUri = common.getValueByPath(fromObject, ['gcsUri']);
+  const fromUri = getField(fromRecord, 'gcsUri');
   if (fromUri != null) {
-    common.setValueByPath(toObject, ['uri'], fromUri);
+    toObject['uri'] = fromUri;
   }
 
-  const fromVideoBytes = common.getValueByPath(fromObject, [
-    'bytesBase64Encoded',
-  ]);
+  const fromVideoBytes = getField(fromRecord, 'bytesBase64Encoded');
   if (fromVideoBytes != null) {
-    common.setValueByPath(toObject, ['videoBytes'], t.tBytes(fromVideoBytes));
+    toObject['videoBytes'] = t.tBytes(fromVideoBytes);
   }
 
-  const fromMimeType = common.getValueByPath(fromObject, ['mimeType']);
+  const fromMimeType = getField(fromRecord, 'mimeType');
   if (fromMimeType != null) {
-    common.setValueByPath(toObject, ['mimeType'], fromMimeType);
+    toObject['mimeType'] = fromMimeType;
   }
 
   return toObject;

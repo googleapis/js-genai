@@ -11,21 +11,40 @@ import * as common from '../_common.js';
 import * as t from '../_transformers.js';
 import type * as types from '../types.js';
 
+function getField(
+  fromObject: Record<string, unknown> | undefined,
+  key: string,
+): unknown {
+  if (fromObject === undefined) {
+    return undefined;
+  }
+  try {
+    return fromObject[key];
+  } catch (error) {
+    if (error instanceof TypeError) {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
 export function createFileSearchStoreConfigToMldev(
   apiClient: ApiClient,
   fromObject: types.CreateFileSearchStoreConfig,
   parentObject: Record<string, unknown>,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromDisplayName = common.getValueByPath(fromObject, ['displayName']);
+  const fromDisplayName = getField(fromRecord, 'displayName');
   if (parentObject !== undefined && fromDisplayName != null) {
     common.setValueByPath(parentObject, ['displayName'], fromDisplayName);
   }
 
-  const fromEmbeddingModel = common.getValueByPath(fromObject, [
-    'embeddingModel',
-  ]);
+  const fromEmbeddingModel = getField(fromRecord, 'embeddingModel');
   if (parentObject !== undefined && fromEmbeddingModel != null) {
     common.setValueByPath(
       parentObject,
@@ -42,8 +61,12 @@ export function createFileSearchStoreParametersToMldev(
   fromObject: types.CreateFileSearchStoreParameters,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromConfig = common.getValueByPath(fromObject, ['config']);
+  const fromConfig = getField(fromRecord, 'config');
   if (fromConfig != null) {
     createFileSearchStoreConfigToMldev(apiClient, fromConfig, toObject);
   }
@@ -56,8 +79,12 @@ export function deleteFileSearchStoreConfigToMldev(
   parentObject: Record<string, unknown>,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromForce = common.getValueByPath(fromObject, ['force']);
+  const fromForce = getField(fromRecord, 'force');
   if (parentObject !== undefined && fromForce != null) {
     common.setValueByPath(parentObject, ['_query', 'force'], fromForce);
   }
@@ -69,13 +96,17 @@ export function deleteFileSearchStoreParametersToMldev(
   fromObject: types.DeleteFileSearchStoreParameters,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromName = common.getValueByPath(fromObject, ['name']);
+  const fromName = getField(fromRecord, 'name');
   if (fromName != null) {
     common.setValueByPath(toObject, ['_url', 'name'], fromName);
   }
 
-  const fromConfig = common.getValueByPath(fromObject, ['config']);
+  const fromConfig = getField(fromRecord, 'config');
   if (fromConfig != null) {
     deleteFileSearchStoreConfigToMldev(fromConfig, toObject);
   }
@@ -87,8 +118,12 @@ export function getFileSearchStoreParametersToMldev(
   fromObject: types.GetFileSearchStoreParameters,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromName = common.getValueByPath(fromObject, ['name']);
+  const fromName = getField(fromRecord, 'name');
   if (fromName != null) {
     common.setValueByPath(toObject, ['_url', 'name'], fromName);
   }
@@ -101,10 +136,12 @@ export function importFileConfigToMldev(
   parentObject: Record<string, unknown>,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromCustomMetadata = common.getValueByPath(fromObject, [
-    'customMetadata',
-  ]);
+  const fromCustomMetadata = getField(fromRecord, 'customMetadata');
   if (parentObject !== undefined && fromCustomMetadata != null) {
     let transformedList = fromCustomMetadata;
     if (Array.isArray(transformedList)) {
@@ -115,9 +152,7 @@ export function importFileConfigToMldev(
     common.setValueByPath(parentObject, ['customMetadata'], transformedList);
   }
 
-  const fromChunkingConfig = common.getValueByPath(fromObject, [
-    'chunkingConfig',
-  ]);
+  const fromChunkingConfig = getField(fromRecord, 'chunkingConfig');
   if (parentObject !== undefined && fromChunkingConfig != null) {
     common.setValueByPath(parentObject, ['chunkingConfig'], fromChunkingConfig);
   }
@@ -129,34 +164,34 @@ export function importFileOperationFromMldev(
   fromObject: types.ImportFileOperation,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromName = common.getValueByPath(fromObject, ['name']);
+  const fromName = getField(fromRecord, 'name');
   if (fromName != null) {
-    common.setValueByPath(toObject, ['name'], fromName);
+    toObject['name'] = fromName;
   }
 
-  const fromMetadata = common.getValueByPath(fromObject, ['metadata']);
+  const fromMetadata = getField(fromRecord, 'metadata');
   if (fromMetadata != null) {
-    common.setValueByPath(toObject, ['metadata'], fromMetadata);
+    toObject['metadata'] = fromMetadata;
   }
 
-  const fromDone = common.getValueByPath(fromObject, ['done']);
+  const fromDone = getField(fromRecord, 'done');
   if (fromDone != null) {
-    common.setValueByPath(toObject, ['done'], fromDone);
+    toObject['done'] = fromDone;
   }
 
-  const fromError = common.getValueByPath(fromObject, ['error']);
+  const fromError = getField(fromRecord, 'error');
   if (fromError != null) {
-    common.setValueByPath(toObject, ['error'], fromError);
+    toObject['error'] = fromError;
   }
 
-  const fromResponse = common.getValueByPath(fromObject, ['response']);
+  const fromResponse = getField(fromRecord, 'response');
   if (fromResponse != null) {
-    common.setValueByPath(
-      toObject,
-      ['response'],
-      importFileResponseFromMldev(fromResponse),
-    );
+    toObject['response'] = importFileResponseFromMldev(fromResponse);
   }
 
   return toObject;
@@ -166,10 +201,12 @@ export function importFileParametersToMldev(
   fromObject: types.ImportFileParameters,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromFileSearchStoreName = common.getValueByPath(fromObject, [
-    'fileSearchStoreName',
-  ]);
+  const fromFileSearchStoreName = getField(fromRecord, 'fileSearchStoreName');
   if (fromFileSearchStoreName != null) {
     common.setValueByPath(
       toObject,
@@ -178,12 +215,12 @@ export function importFileParametersToMldev(
     );
   }
 
-  const fromFileName = common.getValueByPath(fromObject, ['fileName']);
+  const fromFileName = getField(fromRecord, 'fileName');
   if (fromFileName != null) {
     common.setValueByPath(toObject, ['fileName'], fromFileName);
   }
 
-  const fromConfig = common.getValueByPath(fromObject, ['config']);
+  const fromConfig = getField(fromRecord, 'config');
   if (fromConfig != null) {
     importFileConfigToMldev(fromConfig, toObject);
   }
@@ -195,22 +232,24 @@ export function importFileResponseFromMldev(
   fromObject: types.ImportFileResponse,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromSdkHttpResponse = common.getValueByPath(fromObject, [
-    'sdkHttpResponse',
-  ]);
+  const fromSdkHttpResponse = getField(fromRecord, 'sdkHttpResponse');
   if (fromSdkHttpResponse != null) {
-    common.setValueByPath(toObject, ['sdkHttpResponse'], fromSdkHttpResponse);
+    toObject['sdkHttpResponse'] = fromSdkHttpResponse;
   }
 
-  const fromParent = common.getValueByPath(fromObject, ['parent']);
+  const fromParent = getField(fromRecord, 'parent');
   if (fromParent != null) {
-    common.setValueByPath(toObject, ['parent'], fromParent);
+    toObject['parent'] = fromParent;
   }
 
-  const fromDocumentName = common.getValueByPath(fromObject, ['documentName']);
+  const fromDocumentName = getField(fromRecord, 'documentName');
   if (fromDocumentName != null) {
-    common.setValueByPath(toObject, ['documentName'], fromDocumentName);
+    toObject['documentName'] = fromDocumentName;
   }
 
   return toObject;
@@ -221,13 +260,17 @@ export function listFileSearchStoresConfigToMldev(
   parentObject: Record<string, unknown>,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromPageSize = common.getValueByPath(fromObject, ['pageSize']);
+  const fromPageSize = getField(fromRecord, 'pageSize');
   if (parentObject !== undefined && fromPageSize != null) {
     common.setValueByPath(parentObject, ['_query', 'pageSize'], fromPageSize);
   }
 
-  const fromPageToken = common.getValueByPath(fromObject, ['pageToken']);
+  const fromPageToken = getField(fromRecord, 'pageToken');
   if (parentObject !== undefined && fromPageToken != null) {
     common.setValueByPath(parentObject, ['_query', 'pageToken'], fromPageToken);
   }
@@ -239,8 +282,12 @@ export function listFileSearchStoresParametersToMldev(
   fromObject: types.ListFileSearchStoresParameters,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromConfig = common.getValueByPath(fromObject, ['config']);
+  const fromConfig = getField(fromRecord, 'config');
   if (fromConfig != null) {
     listFileSearchStoresConfigToMldev(fromConfig, toObject);
   }
@@ -252,24 +299,22 @@ export function listFileSearchStoresResponseFromMldev(
   fromObject: types.ListFileSearchStoresResponse,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromSdkHttpResponse = common.getValueByPath(fromObject, [
-    'sdkHttpResponse',
-  ]);
+  const fromSdkHttpResponse = getField(fromRecord, 'sdkHttpResponse');
   if (fromSdkHttpResponse != null) {
-    common.setValueByPath(toObject, ['sdkHttpResponse'], fromSdkHttpResponse);
+    toObject['sdkHttpResponse'] = fromSdkHttpResponse;
   }
 
-  const fromNextPageToken = common.getValueByPath(fromObject, [
-    'nextPageToken',
-  ]);
+  const fromNextPageToken = getField(fromRecord, 'nextPageToken');
   if (fromNextPageToken != null) {
-    common.setValueByPath(toObject, ['nextPageToken'], fromNextPageToken);
+    toObject['nextPageToken'] = fromNextPageToken;
   }
 
-  const fromFileSearchStores = common.getValueByPath(fromObject, [
-    'fileSearchStores',
-  ]);
+  const fromFileSearchStores = getField(fromRecord, 'fileSearchStores');
   if (fromFileSearchStores != null) {
     let transformedList = fromFileSearchStores;
     if (Array.isArray(transformedList)) {
@@ -277,7 +322,7 @@ export function listFileSearchStoresResponseFromMldev(
         return item;
       });
     }
-    common.setValueByPath(toObject, ['fileSearchStores'], transformedList);
+    toObject['fileSearchStores'] = transformedList;
   }
 
   return toObject;
@@ -288,20 +333,22 @@ export function uploadToFileSearchStoreConfigToMldev(
   parentObject: Record<string, unknown>,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromMimeType = common.getValueByPath(fromObject, ['mimeType']);
+  const fromMimeType = getField(fromRecord, 'mimeType');
   if (parentObject !== undefined && fromMimeType != null) {
     common.setValueByPath(parentObject, ['mimeType'], fromMimeType);
   }
 
-  const fromDisplayName = common.getValueByPath(fromObject, ['displayName']);
+  const fromDisplayName = getField(fromRecord, 'displayName');
   if (parentObject !== undefined && fromDisplayName != null) {
     common.setValueByPath(parentObject, ['displayName'], fromDisplayName);
   }
 
-  const fromCustomMetadata = common.getValueByPath(fromObject, [
-    'customMetadata',
-  ]);
+  const fromCustomMetadata = getField(fromRecord, 'customMetadata');
   if (parentObject !== undefined && fromCustomMetadata != null) {
     let transformedList = fromCustomMetadata;
     if (Array.isArray(transformedList)) {
@@ -312,9 +359,7 @@ export function uploadToFileSearchStoreConfigToMldev(
     common.setValueByPath(parentObject, ['customMetadata'], transformedList);
   }
 
-  const fromChunkingConfig = common.getValueByPath(fromObject, [
-    'chunkingConfig',
-  ]);
+  const fromChunkingConfig = getField(fromRecord, 'chunkingConfig');
   if (parentObject !== undefined && fromChunkingConfig != null) {
     common.setValueByPath(parentObject, ['chunkingConfig'], fromChunkingConfig);
   }
@@ -326,10 +371,12 @@ export function uploadToFileSearchStoreParametersToMldev(
   fromObject: types.UploadToFileSearchStoreParameters,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromFileSearchStoreName = common.getValueByPath(fromObject, [
-    'fileSearchStoreName',
-  ]);
+  const fromFileSearchStoreName = getField(fromRecord, 'fileSearchStoreName');
   if (fromFileSearchStoreName != null) {
     common.setValueByPath(
       toObject,
@@ -338,7 +385,7 @@ export function uploadToFileSearchStoreParametersToMldev(
     );
   }
 
-  const fromConfig = common.getValueByPath(fromObject, ['config']);
+  const fromConfig = getField(fromRecord, 'config');
   if (fromConfig != null) {
     uploadToFileSearchStoreConfigToMldev(fromConfig, toObject);
   }
@@ -350,12 +397,14 @@ export function uploadToFileSearchStoreResumableResponseFromMldev(
   fromObject: types.UploadToFileSearchStoreResumableResponse,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromSdkHttpResponse = common.getValueByPath(fromObject, [
-    'sdkHttpResponse',
-  ]);
+  const fromSdkHttpResponse = getField(fromRecord, 'sdkHttpResponse');
   if (fromSdkHttpResponse != null) {
-    common.setValueByPath(toObject, ['sdkHttpResponse'], fromSdkHttpResponse);
+    toObject['sdkHttpResponse'] = fromSdkHttpResponse;
   }
 
   return toObject;

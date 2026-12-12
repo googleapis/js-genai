@@ -11,52 +11,68 @@ import * as common from '../_common.js';
 import * as t from '../_transformers.js';
 import type * as types from '../types.js';
 
+function getField(
+  fromObject: Record<string, unknown> | undefined,
+  key: string,
+): unknown {
+  if (fromObject === undefined) {
+    return undefined;
+  }
+  try {
+    return fromObject[key];
+  } catch (error) {
+    if (error instanceof TypeError) {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
 export function authConfigToMldev(
   fromObject: types.AuthConfig,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromApiKey = common.getValueByPath(fromObject, ['apiKey']);
+  const fromApiKey = getField(fromRecord, 'apiKey');
   if (fromApiKey != null) {
-    common.setValueByPath(toObject, ['apiKey'], fromApiKey);
+    toObject['apiKey'] = fromApiKey;
   }
 
-  if (common.getValueByPath(fromObject, ['apiKeyConfig']) !== undefined) {
+  if (getField(fromRecord, 'apiKeyConfig') !== undefined) {
     throw new Error(
       'apiKeyConfig parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['authType']) !== undefined) {
+  if (getField(fromRecord, 'authType') !== undefined) {
     throw new Error(
       'authType parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (
-    common.getValueByPath(fromObject, ['googleServiceAccountConfig']) !==
-    undefined
-  ) {
+  if (getField(fromRecord, 'googleServiceAccountConfig') !== undefined) {
     throw new Error(
       'googleServiceAccountConfig parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (
-    common.getValueByPath(fromObject, ['httpBasicAuthConfig']) !== undefined
-  ) {
+  if (getField(fromRecord, 'httpBasicAuthConfig') !== undefined) {
     throw new Error(
       'httpBasicAuthConfig parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['oauthConfig']) !== undefined) {
+  if (getField(fromRecord, 'oauthConfig') !== undefined) {
     throw new Error(
       'oauthConfig parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['oidcConfig']) !== undefined) {
+  if (getField(fromRecord, 'oidcConfig') !== undefined) {
     throw new Error(
       'oidcConfig parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
@@ -69,8 +85,12 @@ export function contentToMldev(
   fromObject: types.Content,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromParts = common.getValueByPath(fromObject, ['parts']);
+  const fromParts = getField(fromRecord, 'parts');
   if (fromParts != null) {
     let transformedList = fromParts;
     if (Array.isArray(transformedList)) {
@@ -78,12 +98,12 @@ export function contentToMldev(
         return partToMldev(item);
       });
     }
-    common.setValueByPath(toObject, ['parts'], transformedList);
+    toObject['parts'] = transformedList;
   }
 
-  const fromRole = common.getValueByPath(fromObject, ['role']);
+  const fromRole = getField(fromRecord, 'role');
   if (fromRole != null) {
-    common.setValueByPath(toObject, ['role'], fromRole);
+    toObject['role'] = fromRole;
   }
 
   return toObject;
@@ -95,15 +115,17 @@ export function createAuthTokenConfigToMldev(
   parentObject: Record<string, unknown>,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromExpireTime = common.getValueByPath(fromObject, ['expireTime']);
+  const fromExpireTime = getField(fromRecord, 'expireTime');
   if (parentObject !== undefined && fromExpireTime != null) {
     common.setValueByPath(parentObject, ['expireTime'], fromExpireTime);
   }
 
-  const fromNewSessionExpireTime = common.getValueByPath(fromObject, [
-    'newSessionExpireTime',
-  ]);
+  const fromNewSessionExpireTime = getField(fromRecord, 'newSessionExpireTime');
   if (parentObject !== undefined && fromNewSessionExpireTime != null) {
     common.setValueByPath(
       parentObject,
@@ -112,14 +134,15 @@ export function createAuthTokenConfigToMldev(
     );
   }
 
-  const fromUses = common.getValueByPath(fromObject, ['uses']);
+  const fromUses = getField(fromRecord, 'uses');
   if (parentObject !== undefined && fromUses != null) {
     common.setValueByPath(parentObject, ['uses'], fromUses);
   }
 
-  const fromLiveConnectConstraints = common.getValueByPath(fromObject, [
+  const fromLiveConnectConstraints = getField(
+    fromRecord,
     'liveConnectConstraints',
-  ]);
+  );
   if (parentObject !== undefined && fromLiveConnectConstraints != null) {
     common.setValueByPath(
       parentObject,
@@ -128,9 +151,7 @@ export function createAuthTokenConfigToMldev(
     );
   }
 
-  const fromLockAdditionalFields = common.getValueByPath(fromObject, [
-    'lockAdditionalFields',
-  ]);
+  const fromLockAdditionalFields = getField(fromRecord, 'lockAdditionalFields');
   if (parentObject !== undefined && fromLockAdditionalFields != null) {
     common.setValueByPath(
       parentObject,
@@ -147,8 +168,12 @@ export function createAuthTokenParametersToMldev(
   fromObject: types.CreateAuthTokenParameters,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromConfig = common.getValueByPath(fromObject, ['config']);
+  const fromConfig = getField(fromRecord, 'config');
   if (fromConfig != null) {
     common.setValueByPath(
       toObject,
@@ -164,8 +189,12 @@ export function createAuthTokenParametersToVertex(
   fromObject: types.CreateAuthTokenParameters,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  if (common.getValueByPath(fromObject, ['config']) !== undefined) {
+  if (getField(fromRecord, 'config') !== undefined) {
     throw new Error(
       'config parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.',
     );
@@ -178,29 +207,33 @@ export function functionCallToMldev(
   fromObject: types.FunctionCall,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromArgs = common.getValueByPath(fromObject, ['args']);
+  const fromArgs = getField(fromRecord, 'args');
   if (fromArgs != null) {
-    common.setValueByPath(toObject, ['args'], fromArgs);
+    toObject['args'] = fromArgs;
   }
 
-  const fromId = common.getValueByPath(fromObject, ['id']);
+  const fromId = getField(fromRecord, 'id');
   if (fromId != null) {
-    common.setValueByPath(toObject, ['id'], fromId);
+    toObject['id'] = fromId;
   }
 
-  const fromName = common.getValueByPath(fromObject, ['name']);
+  const fromName = getField(fromRecord, 'name');
   if (fromName != null) {
-    common.setValueByPath(toObject, ['name'], fromName);
+    toObject['name'] = fromName;
   }
 
-  if (common.getValueByPath(fromObject, ['partialArgs']) !== undefined) {
+  if (getField(fromRecord, 'partialArgs') !== undefined) {
     throw new Error(
       'partialArgs parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['willContinue']) !== undefined) {
+  if (getField(fromRecord, 'willContinue') !== undefined) {
     throw new Error(
       'willContinue parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
@@ -213,22 +246,22 @@ export function googleMapsToMldev(
   fromObject: types.GoogleMaps,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromAuthConfig = common.getValueByPath(fromObject, ['authConfig']);
+  const fromAuthConfig = getField(fromRecord, 'authConfig');
   if (fromAuthConfig != null) {
-    common.setValueByPath(
-      toObject,
-      ['authConfig'],
-      authConfigToMldev(fromAuthConfig),
-    );
+    toObject['authConfig'] = authConfigToMldev(fromAuthConfig);
   }
 
-  const fromEnableWidget = common.getValueByPath(fromObject, ['enableWidget']);
+  const fromEnableWidget = getField(fromRecord, 'enableWidget');
   if (fromEnableWidget != null) {
-    common.setValueByPath(toObject, ['enableWidget'], fromEnableWidget);
+    toObject['enableWidget'] = fromEnableWidget;
   }
 
-  if (common.getValueByPath(fromObject, ['groundingTypes']) !== undefined) {
+  if (getField(fromRecord, 'groundingTypes') !== undefined) {
     throw new Error(
       'groundingTypes parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
@@ -241,29 +274,31 @@ export function googleSearchToMldev(
   fromObject: types.GoogleSearch,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  if (common.getValueByPath(fromObject, ['blockingConfidence']) !== undefined) {
+  if (getField(fromRecord, 'blockingConfidence') !== undefined) {
     throw new Error(
       'blockingConfidence parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['excludeDomains']) !== undefined) {
+  if (getField(fromRecord, 'excludeDomains') !== undefined) {
     throw new Error(
       'excludeDomains parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  const fromSearchTypes = common.getValueByPath(fromObject, ['searchTypes']);
+  const fromSearchTypes = getField(fromRecord, 'searchTypes');
   if (fromSearchTypes != null) {
-    common.setValueByPath(toObject, ['searchTypes'], fromSearchTypes);
+    toObject['searchTypes'] = fromSearchTypes;
   }
 
-  const fromTimeRangeFilter = common.getValueByPath(fromObject, [
-    'timeRangeFilter',
-  ]);
+  const fromTimeRangeFilter = getField(fromRecord, 'timeRangeFilter');
   if (fromTimeRangeFilter != null) {
-    common.setValueByPath(toObject, ['timeRangeFilter'], fromTimeRangeFilter);
+    toObject['timeRangeFilter'] = fromTimeRangeFilter;
   }
 
   return toObject;
@@ -274,10 +309,12 @@ export function liveConnectConfigToMldev(
   parentObject: Record<string, unknown>,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromGenerationConfig = common.getValueByPath(fromObject, [
-    'generationConfig',
-  ]);
+  const fromGenerationConfig = getField(fromRecord, 'generationConfig');
   if (parentObject !== undefined && fromGenerationConfig != null) {
     common.setValueByPath(
       parentObject,
@@ -286,9 +323,7 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromResponseModalities = common.getValueByPath(fromObject, [
-    'responseModalities',
-  ]);
+  const fromResponseModalities = getField(fromRecord, 'responseModalities');
   if (parentObject !== undefined && fromResponseModalities != null) {
     common.setValueByPath(
       parentObject,
@@ -297,7 +332,7 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromTemperature = common.getValueByPath(fromObject, ['temperature']);
+  const fromTemperature = getField(fromRecord, 'temperature');
   if (parentObject !== undefined && fromTemperature != null) {
     common.setValueByPath(
       parentObject,
@@ -306,7 +341,7 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromTopP = common.getValueByPath(fromObject, ['topP']);
+  const fromTopP = getField(fromRecord, 'topP');
   if (parentObject !== undefined && fromTopP != null) {
     common.setValueByPath(
       parentObject,
@@ -315,7 +350,7 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromTopK = common.getValueByPath(fromObject, ['topK']);
+  const fromTopK = getField(fromRecord, 'topK');
   if (parentObject !== undefined && fromTopK != null) {
     common.setValueByPath(
       parentObject,
@@ -324,9 +359,7 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromMaxOutputTokens = common.getValueByPath(fromObject, [
-    'maxOutputTokens',
-  ]);
+  const fromMaxOutputTokens = getField(fromRecord, 'maxOutputTokens');
   if (parentObject !== undefined && fromMaxOutputTokens != null) {
     common.setValueByPath(
       parentObject,
@@ -335,9 +368,7 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromMediaResolution = common.getValueByPath(fromObject, [
-    'mediaResolution',
-  ]);
+  const fromMediaResolution = getField(fromRecord, 'mediaResolution');
   if (parentObject !== undefined && fromMediaResolution != null) {
     common.setValueByPath(
       parentObject,
@@ -346,7 +377,7 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromSeed = common.getValueByPath(fromObject, ['seed']);
+  const fromSeed = getField(fromRecord, 'seed');
   if (parentObject !== undefined && fromSeed != null) {
     common.setValueByPath(
       parentObject,
@@ -355,7 +386,7 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromSpeechConfig = common.getValueByPath(fromObject, ['speechConfig']);
+  const fromSpeechConfig = getField(fromRecord, 'speechConfig');
   if (parentObject !== undefined && fromSpeechConfig != null) {
     common.setValueByPath(
       parentObject,
@@ -364,9 +395,7 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromThinkingConfig = common.getValueByPath(fromObject, [
-    'thinkingConfig',
-  ]);
+  const fromThinkingConfig = getField(fromRecord, 'thinkingConfig');
   if (parentObject !== undefined && fromThinkingConfig != null) {
     common.setValueByPath(
       parentObject,
@@ -375,9 +404,10 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromEnableAffectiveDialog = common.getValueByPath(fromObject, [
+  const fromEnableAffectiveDialog = getField(
+    fromRecord,
     'enableAffectiveDialog',
-  ]);
+  );
   if (parentObject !== undefined && fromEnableAffectiveDialog != null) {
     common.setValueByPath(
       parentObject,
@@ -386,9 +416,7 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromSystemInstruction = common.getValueByPath(fromObject, [
-    'systemInstruction',
-  ]);
+  const fromSystemInstruction = getField(fromRecord, 'systemInstruction');
   if (parentObject !== undefined && fromSystemInstruction != null) {
     common.setValueByPath(
       parentObject,
@@ -397,7 +425,7 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromTools = common.getValueByPath(fromObject, ['tools']);
+  const fromTools = getField(fromRecord, 'tools');
   if (parentObject !== undefined && fromTools != null) {
     let transformedList = t.tTools(fromTools);
     if (Array.isArray(transformedList)) {
@@ -408,9 +436,7 @@ export function liveConnectConfigToMldev(
     common.setValueByPath(parentObject, ['setup', 'tools'], transformedList);
   }
 
-  const fromSessionResumption = common.getValueByPath(fromObject, [
-    'sessionResumption',
-  ]);
+  const fromSessionResumption = getField(fromRecord, 'sessionResumption');
   if (parentObject !== undefined && fromSessionResumption != null) {
     common.setValueByPath(
       parentObject,
@@ -419,9 +445,10 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromInputAudioTranscription = common.getValueByPath(fromObject, [
+  const fromInputAudioTranscription = getField(
+    fromRecord,
     'inputAudioTranscription',
-  ]);
+  );
   if (parentObject !== undefined && fromInputAudioTranscription != null) {
     common.setValueByPath(
       parentObject,
@@ -430,9 +457,10 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromOutputAudioTranscription = common.getValueByPath(fromObject, [
+  const fromOutputAudioTranscription = getField(
+    fromRecord,
     'outputAudioTranscription',
-  ]);
+  );
   if (parentObject !== undefined && fromOutputAudioTranscription != null) {
     common.setValueByPath(
       parentObject,
@@ -441,9 +469,7 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromRealtimeInputConfig = common.getValueByPath(fromObject, [
-    'realtimeInputConfig',
-  ]);
+  const fromRealtimeInputConfig = getField(fromRecord, 'realtimeInputConfig');
   if (parentObject !== undefined && fromRealtimeInputConfig != null) {
     common.setValueByPath(
       parentObject,
@@ -452,9 +478,10 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromContextWindowCompression = common.getValueByPath(fromObject, [
+  const fromContextWindowCompression = getField(
+    fromRecord,
     'contextWindowCompression',
-  ]);
+  );
   if (parentObject !== undefined && fromContextWindowCompression != null) {
     common.setValueByPath(
       parentObject,
@@ -463,7 +490,7 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromProactivity = common.getValueByPath(fromObject, ['proactivity']);
+  const fromProactivity = getField(fromRecord, 'proactivity');
   if (parentObject !== undefined && fromProactivity != null) {
     common.setValueByPath(
       parentObject,
@@ -472,13 +499,13 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  if (common.getValueByPath(fromObject, ['explicitVadSignal']) !== undefined) {
+  if (getField(fromRecord, 'explicitVadSignal') !== undefined) {
     throw new Error(
       'explicitVadSignal parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  const fromAvatarConfig = common.getValueByPath(fromObject, ['avatarConfig']);
+  const fromAvatarConfig = getField(fromRecord, 'avatarConfig');
   if (parentObject !== undefined && fromAvatarConfig != null) {
     common.setValueByPath(
       parentObject,
@@ -487,9 +514,7 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromSafetySettings = common.getValueByPath(fromObject, [
-    'safetySettings',
-  ]);
+  const fromSafetySettings = getField(fromRecord, 'safetySettings');
   if (parentObject !== undefined && fromSafetySettings != null) {
     let transformedList = fromSafetySettings;
     if (Array.isArray(transformedList)) {
@@ -504,9 +529,7 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromTranslationConfig = common.getValueByPath(fromObject, [
-    'translationConfig',
-  ]);
+  const fromTranslationConfig = getField(fromRecord, 'translationConfig');
   if (parentObject !== undefined && fromTranslationConfig != null) {
     common.setValueByPath(
       parentObject,
@@ -515,14 +538,12 @@ export function liveConnectConfigToMldev(
     );
   }
 
-  const fromLabels = common.getValueByPath(fromObject, ['labels']);
+  const fromLabels = getField(fromRecord, 'labels');
   if (parentObject !== undefined && fromLabels != null) {
     common.setValueByPath(parentObject, ['setup', 'labels'], fromLabels);
   }
 
-  const fromHistoryConfig = common.getValueByPath(fromObject, [
-    'historyConfig',
-  ]);
+  const fromHistoryConfig = getField(fromRecord, 'historyConfig');
   if (parentObject !== undefined && fromHistoryConfig != null) {
     common.setValueByPath(
       parentObject,
@@ -539,8 +560,12 @@ export function liveConnectConstraintsToMldev(
   fromObject: types.LiveConnectConstraints,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromModel = common.getValueByPath(fromObject, ['model']);
+  const fromModel = getField(fromRecord, 'model');
   if (fromModel != null) {
     common.setValueByPath(
       toObject,
@@ -549,7 +574,7 @@ export function liveConnectConstraintsToMldev(
     );
   }
 
-  const fromConfig = common.getValueByPath(fromObject, ['config']);
+  const fromConfig = getField(fromRecord, 'config');
   if (fromConfig != null) {
     common.setValueByPath(
       toObject,
@@ -563,152 +588,114 @@ export function liveConnectConstraintsToMldev(
 
 export function partToMldev(fromObject: types.Part): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromMediaResolution = common.getValueByPath(fromObject, [
-    'mediaResolution',
-  ]);
+  const fromMediaResolution = getField(fromRecord, 'mediaResolution');
   if (fromMediaResolution != null) {
-    common.setValueByPath(toObject, ['mediaResolution'], fromMediaResolution);
+    toObject['mediaResolution'] = fromMediaResolution;
   }
 
-  const fromToolCall = common.getValueByPath(fromObject, ['toolCall']);
+  const fromToolCall = getField(fromRecord, 'toolCall');
   if (fromToolCall != null) {
-    common.setValueByPath(toObject, ['toolCall'], fromToolCall);
+    toObject['toolCall'] = fromToolCall;
   }
 
-  const fromToolResponse = common.getValueByPath(fromObject, ['toolResponse']);
+  const fromToolResponse = getField(fromRecord, 'toolResponse');
   if (fromToolResponse != null) {
-    common.setValueByPath(toObject, ['toolResponse'], fromToolResponse);
+    toObject['toolResponse'] = fromToolResponse;
   }
 
-  const fromAudioTranscription = common.getValueByPath(fromObject, [
-    'audioTranscription',
-  ]);
+  const fromAudioTranscription = getField(fromRecord, 'audioTranscription');
   if (fromAudioTranscription != null) {
-    common.setValueByPath(
-      toObject,
-      ['audioTranscription'],
-      fromAudioTranscription,
-    );
+    toObject['audioTranscription'] = fromAudioTranscription;
   }
 
-  const fromCodeExecutionResult = common.getValueByPath(fromObject, [
-    'codeExecutionResult',
-  ]);
+  const fromCodeExecutionResult = getField(fromRecord, 'codeExecutionResult');
   if (fromCodeExecutionResult != null) {
-    common.setValueByPath(
-      toObject,
-      ['codeExecutionResult'],
-      fromCodeExecutionResult,
-    );
+    toObject['codeExecutionResult'] = fromCodeExecutionResult;
   }
 
-  const fromExecutableCode = common.getValueByPath(fromObject, [
-    'executableCode',
-  ]);
+  const fromExecutableCode = getField(fromRecord, 'executableCode');
   if (fromExecutableCode != null) {
-    common.setValueByPath(toObject, ['executableCode'], fromExecutableCode);
+    toObject['executableCode'] = fromExecutableCode;
   }
 
-  const fromFileData = common.getValueByPath(fromObject, ['fileData']);
+  const fromFileData = getField(fromRecord, 'fileData');
   if (fromFileData != null) {
-    common.setValueByPath(toObject, ['fileData'], fromFileData);
+    toObject['fileData'] = fromFileData;
   }
 
-  const fromFunctionCall = common.getValueByPath(fromObject, ['functionCall']);
+  const fromFunctionCall = getField(fromRecord, 'functionCall');
   if (fromFunctionCall != null) {
-    common.setValueByPath(
-      toObject,
-      ['functionCall'],
-      functionCallToMldev(fromFunctionCall),
-    );
+    toObject['functionCall'] = functionCallToMldev(fromFunctionCall);
   }
 
-  const fromFunctionResponse = common.getValueByPath(fromObject, [
-    'functionResponse',
-  ]);
+  const fromFunctionResponse = getField(fromRecord, 'functionResponse');
   if (fromFunctionResponse != null) {
-    common.setValueByPath(toObject, ['functionResponse'], fromFunctionResponse);
+    toObject['functionResponse'] = fromFunctionResponse;
   }
 
-  const fromInlineData = common.getValueByPath(fromObject, ['inlineData']);
+  const fromInlineData = getField(fromRecord, 'inlineData');
   if (fromInlineData != null) {
-    common.setValueByPath(toObject, ['inlineData'], fromInlineData);
+    toObject['inlineData'] = fromInlineData;
   }
 
-  const fromText = common.getValueByPath(fromObject, ['text']);
+  const fromText = getField(fromRecord, 'text');
   if (fromText != null) {
-    common.setValueByPath(toObject, ['text'], fromText);
+    toObject['text'] = fromText;
   }
 
-  const fromThought = common.getValueByPath(fromObject, ['thought']);
+  const fromThought = getField(fromRecord, 'thought');
   if (fromThought != null) {
-    common.setValueByPath(toObject, ['thought'], fromThought);
+    toObject['thought'] = fromThought;
   }
 
-  const fromThoughtSignature = common.getValueByPath(fromObject, [
-    'thoughtSignature',
-  ]);
+  const fromThoughtSignature = getField(fromRecord, 'thoughtSignature');
   if (fromThoughtSignature != null) {
-    common.setValueByPath(toObject, ['thoughtSignature'], fromThoughtSignature);
+    toObject['thoughtSignature'] = fromThoughtSignature;
   }
 
-  const fromVideoMetadata = common.getValueByPath(fromObject, [
-    'videoMetadata',
-  ]);
+  const fromVideoMetadata = getField(fromRecord, 'videoMetadata');
   if (fromVideoMetadata != null) {
-    common.setValueByPath(toObject, ['videoMetadata'], fromVideoMetadata);
+    toObject['videoMetadata'] = fromVideoMetadata;
   }
 
-  const fromPartMetadata = common.getValueByPath(fromObject, ['partMetadata']);
+  const fromPartMetadata = getField(fromRecord, 'partMetadata');
   if (fromPartMetadata != null) {
-    common.setValueByPath(toObject, ['partMetadata'], fromPartMetadata);
+    toObject['partMetadata'] = fromPartMetadata;
   }
 
-  const fromMediaProcessing = common.getValueByPath(fromObject, [
-    'mediaProcessing',
-  ]);
+  const fromMediaProcessing = getField(fromRecord, 'mediaProcessing');
   if (fromMediaProcessing != null) {
-    common.setValueByPath(toObject, ['mediaProcessing'], fromMediaProcessing);
+    toObject['mediaProcessing'] = fromMediaProcessing;
   }
 
-  const fromSpeechMetadata = common.getValueByPath(fromObject, [
-    'speechMetadata',
-  ]);
+  const fromSpeechMetadata = getField(fromRecord, 'speechMetadata');
   if (fromSpeechMetadata != null) {
-    common.setValueByPath(toObject, ['speechMetadata'], fromSpeechMetadata);
+    toObject['speechMetadata'] = fromSpeechMetadata;
   }
 
-  const fromDocumentMetadata = common.getValueByPath(fromObject, [
-    'documentMetadata',
-  ]);
+  const fromDocumentMetadata = getField(fromRecord, 'documentMetadata');
   if (fromDocumentMetadata != null) {
-    common.setValueByPath(toObject, ['documentMetadata'], fromDocumentMetadata);
+    toObject['documentMetadata'] = fromDocumentMetadata;
   }
 
-  const fromSpreadsheetMetadata = common.getValueByPath(fromObject, [
-    'spreadsheetMetadata',
-  ]);
+  const fromSpreadsheetMetadata = getField(fromRecord, 'spreadsheetMetadata');
   if (fromSpreadsheetMetadata != null) {
-    common.setValueByPath(
-      toObject,
-      ['spreadsheetMetadata'],
-      fromSpreadsheetMetadata,
-    );
+    toObject['spreadsheetMetadata'] = fromSpreadsheetMetadata;
   }
 
-  const fromAudioMetadata = common.getValueByPath(fromObject, [
-    'audioMetadata',
-  ]);
+  const fromAudioMetadata = getField(fromRecord, 'audioMetadata');
   if (fromAudioMetadata != null) {
-    common.setValueByPath(toObject, ['audioMetadata'], fromAudioMetadata);
+    toObject['audioMetadata'] = fromAudioMetadata;
   }
 
-  const fromImageMetadata = common.getValueByPath(fromObject, [
-    'imageMetadata',
-  ]);
+  const fromImageMetadata = getField(fromRecord, 'imageMetadata');
   if (fromImageMetadata != null) {
-    common.setValueByPath(toObject, ['imageMetadata'], fromImageMetadata);
+    toObject['imageMetadata'] = fromImageMetadata;
   }
 
   return toObject;
@@ -718,21 +705,25 @@ export function safetySettingToMldev(
   fromObject: types.SafetySetting,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromCategory = common.getValueByPath(fromObject, ['category']);
+  const fromCategory = getField(fromRecord, 'category');
   if (fromCategory != null) {
-    common.setValueByPath(toObject, ['category'], fromCategory);
+    toObject['category'] = fromCategory;
   }
 
-  if (common.getValueByPath(fromObject, ['method']) !== undefined) {
+  if (getField(fromRecord, 'method') !== undefined) {
     throw new Error(
       'method parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  const fromThreshold = common.getValueByPath(fromObject, ['threshold']);
+  const fromThreshold = getField(fromRecord, 'threshold');
   if (fromThreshold != null) {
-    common.setValueByPath(toObject, ['threshold'], fromThreshold);
+    toObject['threshold'] = fromThreshold;
   }
 
   return toObject;
@@ -742,13 +733,17 @@ export function sessionResumptionConfigToMldev(
   fromObject: types.SessionResumptionConfig,
 ): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  const fromHandle = common.getValueByPath(fromObject, ['handle']);
+  const fromHandle = getField(fromRecord, 'handle');
   if (fromHandle != null) {
-    common.setValueByPath(toObject, ['handle'], fromHandle);
+    toObject['handle'] = fromHandle;
   }
 
-  if (common.getValueByPath(fromObject, ['transparent']) !== undefined) {
+  if (getField(fromRecord, 'transparent') !== undefined) {
     throw new Error(
       'transparent parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
@@ -759,23 +754,23 @@ export function sessionResumptionConfigToMldev(
 
 export function toolToMldev(fromObject: types.Tool): Record<string, unknown> {
   const toObject: Record<string, unknown> = {};
+  if (fromObject == null || typeof fromObject !== 'object') {
+    return toObject;
+  }
+  const fromRecord = fromObject as unknown as Record<string, unknown>;
 
-  if (common.getValueByPath(fromObject, ['retrieval']) !== undefined) {
+  if (getField(fromRecord, 'retrieval') !== undefined) {
     throw new Error(
       'retrieval parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  const fromGoogleMaps = common.getValueByPath(fromObject, ['googleMaps']);
+  const fromGoogleMaps = getField(fromRecord, 'googleMaps');
   if (fromGoogleMaps != null) {
-    common.setValueByPath(
-      toObject,
-      ['googleMaps'],
-      googleMapsToMldev(fromGoogleMaps),
-    );
+    toObject['googleMaps'] = googleMapsToMldev(fromGoogleMaps);
   }
 
-  const fromMcpServers = common.getValueByPath(fromObject, ['mcpServers']);
+  const fromMcpServers = getField(fromRecord, 'mcpServers');
   if (fromMcpServers != null) {
     let transformedList = fromMcpServers;
     if (Array.isArray(transformedList)) {
@@ -783,38 +778,32 @@ export function toolToMldev(fromObject: types.Tool): Record<string, unknown> {
         return item;
       });
     }
-    common.setValueByPath(toObject, ['mcpServers'], transformedList);
+    toObject['mcpServers'] = transformedList;
   }
 
-  const fromCodeExecution = common.getValueByPath(fromObject, [
-    'codeExecution',
-  ]);
+  const fromCodeExecution = getField(fromRecord, 'codeExecution');
   if (fromCodeExecution != null) {
-    common.setValueByPath(toObject, ['codeExecution'], fromCodeExecution);
+    toObject['codeExecution'] = fromCodeExecution;
   }
 
-  const fromComputerUse = common.getValueByPath(fromObject, ['computerUse']);
+  const fromComputerUse = getField(fromRecord, 'computerUse');
   if (fromComputerUse != null) {
-    common.setValueByPath(toObject, ['computerUse'], fromComputerUse);
+    toObject['computerUse'] = fromComputerUse;
   }
 
-  if (
-    common.getValueByPath(fromObject, ['enterpriseWebSearch']) !== undefined
-  ) {
+  if (getField(fromRecord, 'enterpriseWebSearch') !== undefined) {
     throw new Error(
       'enterpriseWebSearch parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  if (common.getValueByPath(fromObject, ['exaAiSearch']) !== undefined) {
+  if (getField(fromRecord, 'exaAiSearch') !== undefined) {
     throw new Error(
       'exaAiSearch parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  const fromFunctionDeclarations = common.getValueByPath(fromObject, [
-    'functionDeclarations',
-  ]);
+  const fromFunctionDeclarations = getField(fromRecord, 'functionDeclarations');
   if (fromFunctionDeclarations != null) {
     let transformedList = fromFunctionDeclarations;
     if (Array.isArray(transformedList)) {
@@ -822,43 +811,36 @@ export function toolToMldev(fromObject: types.Tool): Record<string, unknown> {
         return item;
       });
     }
-    common.setValueByPath(toObject, ['functionDeclarations'], transformedList);
+    toObject['functionDeclarations'] = transformedList;
   }
 
-  const fromGoogleSearch = common.getValueByPath(fromObject, ['googleSearch']);
+  const fromGoogleSearch = getField(fromRecord, 'googleSearch');
   if (fromGoogleSearch != null) {
-    common.setValueByPath(
-      toObject,
-      ['googleSearch'],
-      googleSearchToMldev(fromGoogleSearch),
-    );
+    toObject['googleSearch'] = googleSearchToMldev(fromGoogleSearch);
   }
 
-  const fromGoogleSearchRetrieval = common.getValueByPath(fromObject, [
+  const fromGoogleSearchRetrieval = getField(
+    fromRecord,
     'googleSearchRetrieval',
-  ]);
+  );
   if (fromGoogleSearchRetrieval != null) {
-    common.setValueByPath(
-      toObject,
-      ['googleSearchRetrieval'],
-      fromGoogleSearchRetrieval,
-    );
+    toObject['googleSearchRetrieval'] = fromGoogleSearchRetrieval;
   }
 
-  if (common.getValueByPath(fromObject, ['parallelAiSearch']) !== undefined) {
+  if (getField(fromRecord, 'parallelAiSearch') !== undefined) {
     throw new Error(
       'parallelAiSearch parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
   }
 
-  const fromUrlContext = common.getValueByPath(fromObject, ['urlContext']);
+  const fromUrlContext = getField(fromRecord, 'urlContext');
   if (fromUrlContext != null) {
-    common.setValueByPath(toObject, ['urlContext'], fromUrlContext);
+    toObject['urlContext'] = fromUrlContext;
   }
 
-  const fromFileSearch = common.getValueByPath(fromObject, ['fileSearch']);
+  const fromFileSearch = getField(fromRecord, 'fileSearch');
   if (fromFileSearch != null) {
-    common.setValueByPath(toObject, ['fileSearch'], fromFileSearch);
+    toObject['fileSearch'] = fromFileSearch;
   }
 
   return toObject;
