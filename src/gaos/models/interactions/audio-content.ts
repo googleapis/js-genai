@@ -58,10 +58,6 @@ export type AudioContent = {
    * How the model processes this audio for understanding.
    */
   processing?: AudioMediaProcessing | AudioProcessingEnum | undefined;
-  /**
-   * The sample rate of the audio.
-   */
-  sample_rate?: number | undefined;
   type: "audio";
   /**
    * The URI of the audio.

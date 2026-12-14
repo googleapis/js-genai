@@ -48,6 +48,7 @@ export enum SpreadsheetMetadataContentLayer {
    * A rendered image of the sheet.
    */
   VISUAL = 'VISUAL',
+  ZEBRA_TEST = 'ZEBRA_TEST',
 }
 
 /** The strategy used by the model to process this part's media. This field is only meaningful for video parts (`inline_data` or `file_data` with a video MIME type). Non-video parts ignore this field. */
@@ -7909,6 +7910,8 @@ For more information on this configuration, refer to
 the `Imagen API reference documentation
 <https://cloud.google.com/vertex-ai/generative-ai/docs/model-reference/imagen-api>`_. */
 export declare interface UpscaleImageConfig {
+  requiredTestField: string;
+  optionalTestField?: string;
   /** Used to override HTTP request options. */
   httpOptions?: HttpOptions;
   /** Abort signal which can be used to cancel the request.

@@ -861,20 +861,22 @@ export class GeminiNextGenInteractions {
   }
 
   async delete(
-    id: string,
+    interactionId: string,
     params: { api_version?: string } | null | undefined = {},
     options?: GoogleGenAIRequestOptions,
+    _extraOpt?: string,
   ): Promise<unknown> {
+    void _extraOpt;
     return wrapSDKCall(() =>
       this.getClient(params?.api_version).interactions.delete(
-        id,
+        interactionId,
         { api_version: params?.api_version },
         toGoogleGenAIRequestOptions(options),
       ),
     );
   }
 
-  async cancel(
+  async cancelRenamed(
     id: string,
     params: { api_version?: string } | null | undefined = {},
     options?: GoogleGenAIRequestOptions,
