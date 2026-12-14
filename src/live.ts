@@ -23,6 +23,22 @@ import * as types from './types.js';
 const FUNCTION_RESPONSE_REQUIRES_ID =
   'FunctionResponse request must have an `id` field from the response of a ToolCall.FunctionalCalls in Google AI.';
 
+function toErrorEvent(error: unknown): ErrorEvent {
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'object' &&
+          error !== null &&
+          'message' in error &&
+          typeof (error as {message: unknown}).message === 'string'
+        ? (error as {message: string}).message
+        : String(error);
+  if (typeof ErrorEvent === 'function') {
+    return new ErrorEvent('error', {error, message});
+  }
+  return {type: 'error', error, message} as ErrorEvent;
+}
+
 /**
  * Handles incoming messages from the WebSocket.
  *
@@ -35,23 +51,34 @@ const FUNCTION_RESPONSE_REQUIRES_ID =
  * @param apiClient The ApiClient instance.
  * @param onmessage The user-provided onmessage callback (if any).
  * @param event The MessageEvent from the WebSocket.
+ * @param onerror Error handler invoked if reading or parsing the message fails.
  */
 async function handleWebSocketMessage(
   apiClient: ApiClient,
   onmessage: (msg: types.LiveServerMessage) => void,
   event: MessageEvent,
+  onerror: (e: ErrorEvent) => void,
 ): Promise<void> {
   const serverMessage: types.LiveServerMessage = new types.LiveServerMessage();
-  let jsonData: string;
-  if (event.data instanceof Blob) {
-    jsonData = await event.data.text();
-  } else if (event.data instanceof ArrayBuffer) {
-    jsonData = new TextDecoder().decode(event.data);
-  } else {
-    jsonData = event.data;
-  }
+  let data: types.LiveServerMessage;
+  try {
+    let jsonData: string;
+    if (event.data instanceof Blob) {
+      jsonData = await event.data.text();
+    } else if (
+      event.data instanceof ArrayBuffer ||
+      ArrayBuffer.isView(event.data)
+    ) {
+      jsonData = new TextDecoder().decode(event.data);
+    } else {
+      jsonData = event.data;
+    }
 
-  const data = JSON.parse(jsonData) as types.LiveServerMessage;
+    data = JSON.parse(jsonData) as types.LiveServerMessage;
+  } catch (error) {
+    onerror(toErrorEvent(error));
+    return;
+  }
 
   if (apiClient.isVertexAI()) {
     const resp = converters.liveServerMessageFromVertex(data);
@@ -219,6 +246,20 @@ export class Live {
       setupCompleteReject(error);
     };
 
+    const onerror = (e: ErrorEvent) => {
+      try {
+        callbacks?.onerror?.(e);
+      } finally {
+        rejectPendingConnect(
+          new Error(
+            `Live connection failed before setup completed: ${
+              e?.message || 'WebSocket error'
+            }`,
+          ),
+        );
+      }
+    };
+
     const websocketCallbacks: WebSocketCallbacks = {
       onopen: onopenAwaitedCallback,
       onmessage: (event: MessageEvent) => {
@@ -236,21 +277,10 @@ export class Live {
             }
           },
           event,
+          onerror,
         );
       },
-      onerror: (e: ErrorEvent) => {
-        try {
-          callbacks?.onerror?.(e);
-        } finally {
-          rejectPendingConnect(
-            new Error(
-              `Live connection failed before setup completed: ${
-                e?.message || 'WebSocket error'
-              }`,
-            ),
-          );
-        }
-      },
+      onerror,
       onclose: (e: CloseEvent) => {
         try {
           callbacks?.onclose?.(e);

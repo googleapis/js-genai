@@ -17,6 +17,22 @@ import {WebSocket, WebSocketCallbacks, WebSocketFactory} from './_websocket.js';
 import * as converters from './converters/_live_converters.js';
 import * as types from './types.js';
 
+function toErrorEvent(error: unknown): ErrorEvent {
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'object' &&
+          error !== null &&
+          'message' in error &&
+          typeof (error as {message: unknown}).message === 'string'
+        ? (error as {message: string}).message
+        : String(error);
+  if (typeof ErrorEvent === 'function') {
+    return new ErrorEvent('error', {error, message});
+  }
+  return {type: 'error', error, message} as ErrorEvent;
+}
+
 /**
  * Handles incoming messages from the WebSocket.
  *
@@ -29,19 +45,33 @@ import * as types from './types.js';
  * @param apiClient The ApiClient instance.
  * @param onmessage The user-provided onmessage callback (if any).
  * @param event The MessageEvent from the WebSocket.
+ * @param onerror Error handler invoked if reading or parsing the message fails.
  */
 async function handleWebSocketMessage(
   apiClient: ApiClient,
   onmessage: (msg: types.LiveMusicServerMessage) => void,
   event: MessageEvent,
+  onerror: (e: ErrorEvent) => void,
 ): Promise<void> {
   const serverMessage: types.LiveMusicServerMessage =
     new types.LiveMusicServerMessage();
   let data: types.LiveMusicServerMessage;
-  if (event.data instanceof Blob) {
-    data = JSON.parse(await event.data.text()) as types.LiveMusicServerMessage;
-  } else {
-    data = JSON.parse(event.data) as types.LiveMusicServerMessage;
+  try {
+    let jsonData: string;
+    if (event.data instanceof Blob) {
+      jsonData = await event.data.text();
+    } else if (
+      event.data instanceof ArrayBuffer ||
+      ArrayBuffer.isView(event.data)
+    ) {
+      jsonData = new TextDecoder().decode(event.data);
+    } else {
+      jsonData = event.data;
+    }
+    data = JSON.parse(jsonData) as types.LiveMusicServerMessage;
+  } catch (error) {
+    onerror(toErrorEvent(error));
+    return;
   }
   Object.assign(serverMessage, data);
   onmessage(serverMessage);
@@ -120,16 +150,22 @@ export class LiveMusic {
     };
 
     const apiClient = this.apiClient;
+    const onerror =
+      callbacks?.onerror ??
+      function (e: ErrorEvent) {
+        void e;
+      };
     const websocketCallbacks: WebSocketCallbacks = {
       onopen: onopenAwaitedCallback,
       onmessage: (event: MessageEvent) => {
-        void handleWebSocketMessage(apiClient, callbacks.onmessage, event);
+        void handleWebSocketMessage(
+          apiClient,
+          callbacks.onmessage,
+          event,
+          onerror,
+        );
       },
-      onerror:
-        callbacks?.onerror ??
-        function (e: ErrorEvent) {
-          void e;
-        },
+      onerror,
       onclose:
         callbacks?.onclose ??
         function (e: CloseEvent) {

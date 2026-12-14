@@ -255,6 +255,91 @@ describe('LiveMusic', () => {
       expect(incomingMessages[1]).toEqual(expectedMessage1);
       expect(incomingMessages[2]).toEqual(expectedMessage2);
     });
+
+    it('should handle incoming ArrayBuffer messages via onmessage callback', async () => {
+      const incomingMessages: types.LiveMusicServerMessage[] = [];
+      await music.connect({
+        model: 'models/lyria-realtime-exp',
+        callbacks: {
+          onmessage: (msg: types.LiveMusicServerMessage) => {
+            incomingMessages.push(msg);
+          },
+        },
+      });
+
+      const websocketCreateSpy = websocketFactory.create as jasmine.Spy;
+      const internalOnMessageHandler =
+        websocketCreateSpy.calls.all()[0].args[2].onmessage;
+
+      incomingMessages.length = 0;
+
+      const testMessageData = {
+        serverContent: {audioChunks: [{data: 'arraybuffer_chunk'}]},
+      };
+      const arrayBuffer = new TextEncoder().encode(
+        JSON.stringify(testMessageData),
+      ).buffer;
+
+      internalOnMessageHandler(
+        new MessageEvent('message', {data: arrayBuffer}),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      const expectedMessage = new types.LiveMusicServerMessage();
+      Object.assign(expectedMessage, testMessageData);
+      expect(incomingMessages).toEqual([expectedMessage]);
+    });
+
+    it('should forward rejected Blob reads to onerror without unhandled rejection', async () => {
+      const readError = new DOMException(
+        'The I/O read operation failed.',
+        'NotReadableError',
+      );
+      class FailingBlob extends Blob {
+        override text(): Promise<string> {
+          return Promise.reject(readError);
+        }
+      }
+
+      const unhandledRejections: unknown[] = [];
+      const onUnhandled = (reason: unknown) => {
+        unhandledRejections.push(reason);
+      };
+      process.on('unhandledRejection', onUnhandled);
+
+      try {
+        const onmessage = jasmine.createSpy('onmessage');
+        const onerror = jasmine.createSpy('onerror');
+        await music.connect({
+          model: 'models/lyria-realtime-exp',
+          callbacks: {
+            onmessage,
+            onerror,
+          },
+        });
+        onmessage.calls.reset();
+
+        const websocketCreateSpy = websocketFactory.create as jasmine.Spy;
+        const internalOnMessageHandler =
+          websocketCreateSpy.calls.all()[0].args[2].onmessage;
+
+        internalOnMessageHandler(
+          new MessageEvent('message', {
+            data: new FailingBlob([JSON.stringify({setupComplete: {}})]),
+          }),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 10));
+
+        expect(onmessage).not.toHaveBeenCalled();
+        expect(onerror).toHaveBeenCalledTimes(1);
+        const errorEvent = onerror.calls.argsFor(0)[0] as ErrorEvent;
+        expect(errorEvent.error).toBe(readError);
+        expect(errorEvent.message).toBe('The I/O read operation failed.');
+        expect(unhandledRejections).toEqual([]);
+      } finally {
+        process.off('unhandledRejection', onUnhandled);
+      }
+    });
   });
 
   describe('LiveMusicServerMessage', () => {
