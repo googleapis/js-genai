@@ -2,6 +2,21 @@
 
 
 
+## [3.10.0](https://github.com/googleapis/js-genai/compare/v3.9.0...v3.10.0) (2026-12-15)
+
+
+### Features
+
+* add MediaProcessing.AUTO enum value for video processing ([d8639c0](https://github.com/googleapis/js-genai/commit/d8639c078bacc4d565e29fdaf460eb806e632875))
+* **interactions:** update sdk model enum ([74ac6ca](https://github.com/googleapis/js-genai/commit/74ac6ca148de5e7fa5f68b415a052e8a596c9234))
+* sync Speakeasy OpenAPI generator to v2.973.0 and regenerate SDKs ([2143e78](https://github.com/googleapis/js-genai/commit/2143e786b264a28c2bb4da04f9d42f5f14e141fb))
+
+
+### Bug Fixes
+
+* **interactions:** omit input-only cache_control from Interaction response models ([e161d09](https://github.com/googleapis/js-genai/commit/e161d094e26591150211676e8ef5088a0f43d310))
+* validate URL path parameters in template formatting, Files, and downloadMedia ([a11cf4e](https://github.com/googleapis/js-genai/commit/a11cf4e586fca60afe848b6dd1d3403877e03e7e))
+
 ## [3.9.0](https://github.com/googleapis/js-genai/compare/v3.8.0...v3.9.0) (2026-12-09)
 
 
