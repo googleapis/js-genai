@@ -15,13 +15,14 @@
  */
 export type ScoreAnswer = {
   /**
-   * Required. Output only. Closed-world confidence score in `[0, 1]`, equal to the calibrated
+   * Required. Output only. Closed-world confidence score in `[0, 1]`:
    *
    * @remarks
-   * probability of the winning outcome:
    * - `NoulAnswer`: `max(noul, 1 - noul)`
    * - `ChoiceAnswer`: `p_max` (the probability of `choice`)
-   * - `ScoreAnswer`: `p_max` (the highest probability in `probabilities`).
+   * - `ScoreAnswer`: depending on the model, either how tightly predictions
+   *   cluster around `score`, or `p_max` (the highest probability in
+   *   `probabilities`).
    */
   confidence: number;
   /**
