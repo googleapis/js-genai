@@ -155,6 +155,7 @@ import type { ProcessingCallDelta as ProcessingCallDelta$Import } from "./models
 import type { ProcessingCallStep as ProcessingCallStep$Import } from "./models/interactions/processing-call-step.js";
 import type { ProcessingResultDelta as ProcessingResultDelta$Import } from "./models/interactions/processing-result-delta.js";
 import type { ProcessingResultStep as ProcessingResultStep$Import } from "./models/interactions/processing-result-step.js";
+import type { RecitationCitation as RecitationCitation$Import } from "./models/interactions/recitation-citation.js";
 import type { RequestCacheControl as RequestCacheControl$Import } from "./models/interactions/request-cache-control.js";
 import type { RetrievalCallArguments as RetrievalCallArguments$Import } from "./models/interactions/retrieval-call-arguments.js";
 import type { RetrievalCallDelta as RetrievalCallDelta$Import } from "./models/interactions/retrieval-call-delta.js";
@@ -436,6 +437,7 @@ type PageProcessingOptions$ = PageProcessingOptions$Import;
 type PlaceCitation$ = PlaceCitation$Import;
 type ProcessingCallStep$ = ProcessingCallStep$Import;
 type ProcessingResultStep$ = ProcessingResultStep$Import;
+type RecitationCitation$ = RecitationCitation$Import;
 type RetrievalCallArguments$ = RetrievalCallArguments$Import;
 type RetrievalCallDelta$ = RetrievalCallDelta$Import;
 type RetrievalCallStep$ = RetrievalCallStep$Import;
@@ -819,6 +821,7 @@ export type ProcessingResultStep = ProcessingResultStep$;
 export type PromptedVoice = PromptedVoice$;
 export type PromptFeedback = PromptFeedback$;
 export type Question = Question$;
+export type RecitationCitation = RecitationCitation$;
 export type ReplicatedVoice = ReplicatedVoice$;
 export type RequestCacheControl = RequestCacheControl$;
 export type Result = Result$;
@@ -1092,6 +1095,7 @@ export declare namespace Interactions {
   export interface PlaceCitation extends PlaceCitation$ {}
   export type ProcessingCallStep = ProcessingCallStep$;
   export type ProcessingResultStep = ProcessingResultStep$;
+  export type RecitationCitation = RecitationCitation$;
   export type RetrievalCallArguments = RetrievalCallArguments$;
   export interface RetrievalCallDelta extends RetrievalCallDelta$ {}
   export interface RetrievalCallStep extends RetrievalCallStep$ {}
