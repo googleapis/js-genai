@@ -452,7 +452,7 @@ it.
 | Setup | An API key only | A Google Cloud project with billing and the Vertex AI API enabled. See [Prerequisites](#prerequisites). |
 | Endpoint | `generativelanguage.googleapis.com` | `aiplatform.googleapis.com` for the `global` location, or a regional endpoint for the `location` you set |
 | Browser | Supported, with an API key | Express mode only: select it with `vertexai: true` and an API key. Browsers do not support `enterprise: true`, `project` or `location`. |
-| Available only on this service | `ai.files`, `ai.fileSearchStores`, `ai.authTokens.create`, `ai.batches.createEmbeddings`, `ai.live.music` | `ai.models.generateImages`, `generateVideos`, `editImage`, `upscaleImage`, `recontextImage`, `segmentImage` and `computeTokens` |
+| Available only on this service | `ai.files`, `ai.fileSearchStores`, `ai.authTokens.create`, `ai.batches.createEmbeddings` | `ai.models.generateImages`, `generateVideos`, `editImage`, `upscaleImage`, `recontextImage`, `segmentImage` and `computeTokens` |
 
 Models, quotas and pricing differ between the services. See the
 [Gemini Developer API docs](https://ai.google.dev/gemini-api/docs) and the
