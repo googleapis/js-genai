@@ -436,6 +436,7 @@ type PageProcessingOptions$ = PageProcessingOptions$Import;
 type PlaceCitation$ = PlaceCitation$Import;
 type ProcessingCallStep$ = ProcessingCallStep$Import;
 type ProcessingResultStep$ = ProcessingResultStep$Import;
+type RequestCacheControl$ = RequestCacheControl$Import;
 type RetrievalCallArguments$ = RetrievalCallArguments$Import;
 type RetrievalCallDelta$ = RetrievalCallDelta$Import;
 type RetrievalCallStep$ = RetrievalCallStep$Import;
@@ -503,7 +504,6 @@ type Place$2 = GoogleMapsResultPlaces$Import;
 type ReviewSnippet$2 = ReviewSnippet$Import;
 type Arguments$3 = GoogleSearchCallArguments$Import;
 type Result$2 = GoogleSearchResult$Import;
-type RequestCacheControl$ = RequestCacheControl$Import;
 type Status$ = Status$Import;
 type ReviewSnippet$3 = ReviewSnippet$Import;
 type Arguments$4 = RetrievalCallArguments$Import;
@@ -1059,7 +1059,7 @@ export declare namespace Interactions {
   export type ImageResponseFormat = ImageResponseFormat$;
   export type ImageURLCitation = ImageURLCitation$;
   export type InputEvent = InputEvent$;
-  export interface Interaction extends Interaction$ {}
+  export type Interaction = Interaction$;
   export type InteractionAuthToken = InteractionAuthToken$;
   export type InteractionCancelledEvent = InteractionCancelledEvent$;
   export type InteractionCancelParams = InteractionCancelParams$;
@@ -1092,6 +1092,7 @@ export declare namespace Interactions {
   export interface PlaceCitation extends PlaceCitation$ {}
   export type ProcessingCallStep = ProcessingCallStep$;
   export type ProcessingResultStep = ProcessingResultStep$;
+  export type RequestCacheControl = RequestCacheControl$;
   export type RetrievalCallArguments = RetrievalCallArguments$;
   export interface RetrievalCallDelta extends RetrievalCallDelta$ {}
   export interface RetrievalCallStep extends RetrievalCallStep$ {}
@@ -1193,9 +1194,6 @@ export declare namespace Interactions {
   }
   export namespace GoogleSearchResultStep {
     export type Result = Result$2;
-  }
-  export namespace Interaction {
-    export type RequestCacheControl = RequestCacheControl$;
   }
   export namespace InteractionCreateParams {
     export type CreateAgentInteractionParams = CreateAgentInteractionParams$;
