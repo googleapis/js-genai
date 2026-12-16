@@ -2,6 +2,13 @@
 
 
 
+## [3.11.1](https://github.com/googleapis/js-genai/compare/v3.11.0...v3.11.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* remove unused Live Interactions fields from generated GenAI SDKs ([98b98a2](https://github.com/googleapis/js-genai/commit/98b98a202ce8ca785296c705e3b99fb248a24d18))
+
 ## [3.11.0](https://github.com/googleapis/js-genai/compare/v3.10.0...v3.11.0) (2026-12-16)
 
 
