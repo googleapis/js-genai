@@ -11,9 +11,18 @@
  */
 
 /**
+ * Specifies the function Behavior.
+ */
+export type FunctionBehavior = "blocking" | "non_blocking" | (string & {});
+
+/**
  * A tool that can be used by the model.
  */
 export type FunctionT = {
+  /**
+   * Specifies the function Behavior.
+   */
+  behavior?: FunctionBehavior | undefined;
   /**
    * If true, the function's loading is deferred.
    */
