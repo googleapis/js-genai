@@ -7,6 +7,7 @@
 import {Readable} from 'stream';
 
 import {
+  _retrySleep,
   ApiClient,
   GOOGLE_AI_API_DEFAULT_VERSION,
   includeExtraBodyToRequestInit,
@@ -1299,6 +1300,523 @@ describe('ApiClient', () => {
         .request({path: 'test-path', httpMethod: 'POST'})
         .catch(() => {});
       expect(Date.now() - start).toBeGreaterThanOrEqual(100);
+    });
+
+    it('should respect google.rpc.RetryInfo retryDelay on 429 responses', async () => {
+      const delays: number[] = [];
+      spyOn(_retrySleep, 'sleep').and.callFake(async (ms: number) => {
+        delays.push(ms);
+      });
+
+      const retryDelays = ['30s', '1.14s', '0.0001s'];
+      let call = 0;
+      const client = new ApiClient({
+        auth: new FakeAuth('test-api-key'),
+        apiKey: 'test-api-key',
+        httpOptions: {
+          retryOptions: {
+            attempts: 4,
+            initialDelay: 0,
+            jitter: 0,
+          },
+          fetch: async () => {
+            if (call < retryDelays.length) {
+              const retryDelay = retryDelays[call++];
+              return new Response(
+                JSON.stringify({
+                  error: {
+                    code: 429,
+                    message: 'Quota exceeded',
+                    status: 'RESOURCE_EXHAUSTED',
+                    details: [
+                      {
+                        '@type': 'type.googleapis.com/google.rpc.RetryInfo',
+                        retryDelay,
+                      },
+                    ],
+                  },
+                }),
+                {
+                  status: 429,
+                  headers: {'content-type': 'application/json'},
+                },
+              );
+            }
+            call++;
+            return new Response(JSON.stringify({ok: true}), fetchOkOptions);
+          },
+        },
+        uploader: new CrossUploader(),
+        downloader: new CrossDownloader(),
+      });
+
+      const response = await client.request({
+        path: 'test-path',
+        httpMethod: 'POST',
+      });
+      expect(response).toBeDefined();
+      expect(call).toBe(4);
+      expect(delays).toEqual([30000, 1140, 1]);
+    });
+
+    it('should respect Retry-After header in delay-seconds and HTTP-date formats', async () => {
+      const delays: number[] = [];
+      spyOn(_retrySleep, 'sleep').and.callFake(async (ms: number) => {
+        delays.push(ms);
+      });
+
+      const futureDate = new Date(Date.now() + 25000).toUTCString();
+      let call = 0;
+      const client = new ApiClient({
+        auth: new FakeAuth('test-api-key'),
+        apiKey: 'test-api-key',
+        httpOptions: {
+          retryOptions: {
+            attempts: 3,
+            initialDelay: 1,
+            jitter: 0,
+          },
+          fetch: async () => {
+            call++;
+            if (call === 1) {
+              return new Response('Service Unavailable', {
+                status: 503,
+                headers: {'content-type': 'text/plain', 'retry-after': '12'},
+              });
+            }
+            if (call === 2) {
+              return new Response(
+                JSON.stringify({error: {code: 429, message: 'Rate limited'}}),
+                {
+                  status: 429,
+                  headers: {
+                    'content-type': 'application/json',
+                    'retry-after': futureDate,
+                  },
+                },
+              );
+            }
+            return new Response(JSON.stringify({ok: true}), fetchOkOptions);
+          },
+        },
+        uploader: new CrossUploader(),
+        downloader: new CrossDownloader(),
+      });
+
+      const response = await client.request({
+        path: 'test-path',
+        httpMethod: 'POST',
+      });
+      expect(response).toBeDefined();
+      expect(call).toBe(3);
+      expect(delays.length).toBe(2);
+      expect(delays[0]).toBe(12000);
+      expect(delays[1]).toBeGreaterThanOrEqual(23000);
+      expect(delays[1]).toBeLessThanOrEqual(26000);
+    });
+
+    it('should use the larger delay when both RetryInfo and Retry-After are present', async () => {
+      const delays: number[] = [];
+      spyOn(_retrySleep, 'sleep').and.callFake(async (ms: number) => {
+        delays.push(ms);
+      });
+
+      let call = 0;
+      const client = new ApiClient({
+        auth: new FakeAuth('test-api-key'),
+        apiKey: 'test-api-key',
+        httpOptions: {
+          retryOptions: {
+            attempts: 3,
+            initialDelay: 1,
+            jitter: 0,
+          },
+          fetch: async () => {
+            call++;
+            if (call === 1) {
+              return new Response(
+                JSON.stringify({
+                  error: {
+                    code: 429,
+                    status: 'RESOURCE_EXHAUSTED',
+                    details: [
+                      {
+                        '@type': 'type.googleapis.com/google.rpc.RetryInfo',
+                        retryDelay: '30.5s',
+                      },
+                    ],
+                  },
+                }),
+                {
+                  status: 429,
+                  headers: {
+                    'content-type': 'application/json',
+                    'retry-after': '30',
+                  },
+                },
+              );
+            }
+            if (call === 2) {
+              return new Response(
+                JSON.stringify({
+                  error: {
+                    code: 429,
+                    status: 'RESOURCE_EXHAUSTED',
+                    details: [
+                      {
+                        '@type': 'type.googleapis.com/google.rpc.RetryInfo',
+                        retryDelay: '10s',
+                      },
+                    ],
+                  },
+                }),
+                {
+                  status: 429,
+                  headers: {
+                    'content-type': 'application/json',
+                    'retry-after': '25',
+                  },
+                },
+              );
+            }
+            return new Response(JSON.stringify({ok: true}), fetchOkOptions);
+          },
+        },
+        uploader: new CrossUploader(),
+        downloader: new CrossDownloader(),
+      });
+
+      await client.request({path: 'test-path', httpMethod: 'POST'});
+      expect(delays).toEqual([30500, 25000]);
+    });
+
+    it('should cap server retryDelay at maxDelay and fall back to backoff when shorter or invalid', async () => {
+      const delays: number[] = [];
+      spyOn(_retrySleep, 'sleep').and.callFake(async (ms: number) => {
+        delays.push(ms);
+      });
+
+      let call = 0;
+      const client = new ApiClient({
+        auth: new FakeAuth('test-api-key'),
+        apiKey: 'test-api-key',
+        httpOptions: {
+          retryOptions: {
+            attempts: 5,
+            initialDelay: 2,
+            maxDelay: 10,
+            expBase: 2,
+            jitter: 0,
+          },
+          fetch: async () => {
+            call++;
+            if (call === 1) {
+              // 120s exceeds maxDelay (10s) -> capped at 10000ms.
+              return new Response(
+                JSON.stringify({
+                  error: {
+                    code: 429,
+                    details: [
+                      {
+                        '@type': 'type.googleapis.com/google.rpc.RetryInfo',
+                        retryDelay: '120s',
+                      },
+                    ],
+                  },
+                }),
+                {status: 429, headers: {'content-type': 'application/json'}},
+              );
+            }
+            if (call === 2) {
+              // 0.5s is shorter than attempt 2 backoff (4000ms) -> uses 4000ms.
+              return new Response(
+                JSON.stringify({
+                  error: {
+                    code: 429,
+                    details: [
+                      {
+                        '@type': 'type.googleapis.com/google.rpc.RetryInfo',
+                        retryDelay: '0.5s',
+                      },
+                    ],
+                  },
+                }),
+                {status: 429, headers: {'content-type': 'application/json'}},
+              );
+            }
+            if (call === 3) {
+              // Invalid values -> fall back to attempt 3 backoff (8000ms).
+              return new Response(
+                JSON.stringify({
+                  error: {
+                    code: 429,
+                    details: [
+                      {
+                        '@type': 'type.googleapis.com/google.rpc.RetryInfo',
+                        retryDelay: '-5s',
+                      },
+                    ],
+                  },
+                }),
+                {
+                  status: 429,
+                  headers: {
+                    'content-type': 'application/json',
+                    'retry-after': 'not-a-valid-value',
+                  },
+                },
+              );
+            }
+            if (call === 4) {
+              // Past HTTP-date -> falls back to attempt 4 backoff (capped at 10000ms).
+              return new Response(
+                JSON.stringify({error: {code: 503, message: 'Unavailable'}}),
+                {
+                  status: 503,
+                  headers: {
+                    'content-type': 'application/json',
+                    'retry-after': 'Wed, 21 Oct 2015 07:28:00 GMT',
+                  },
+                },
+              );
+            }
+            return new Response(JSON.stringify({ok: true}), fetchOkOptions);
+          },
+        },
+        uploader: new CrossUploader(),
+        downloader: new CrossDownloader(),
+      });
+
+      await client.request({path: 'test-path', httpMethod: 'POST'});
+      expect(delays).toEqual([10000, 4000, 8000, 10000]);
+    });
+
+    it('should honor maxDelay even when initialDelay is omitted and shorter than default initialDelay', async () => {
+      const delays: number[] = [];
+      spyOn(_retrySleep, 'sleep').and.callFake(async (ms: number) => {
+        delays.push(ms);
+      });
+
+      let call = 0;
+      const client = new ApiClient({
+        auth: new FakeAuth('test-api-key'),
+        apiKey: 'test-api-key',
+        httpOptions: {
+          retryOptions: {
+            attempts: 2,
+            maxDelay: 0.5,
+            jitter: 0,
+          },
+          fetch: async () => {
+            call++;
+            if (call === 1) {
+              return new Response(
+                JSON.stringify({
+                  error: {
+                    code: 429,
+                    details: [
+                      {
+                        '@type': 'type.googleapis.com/google.rpc.RetryInfo',
+                        retryDelay: '30s',
+                      },
+                    ],
+                  },
+                }),
+                {status: 429, headers: {'content-type': 'application/json'}},
+              );
+            }
+            return new Response(JSON.stringify({ok: true}), fetchOkOptions);
+          },
+        },
+        uploader: new CrossUploader(),
+        downloader: new CrossDownloader(),
+      });
+
+      await client.request({path: 'test-path', httpMethod: 'POST'});
+      expect(delays).toEqual([500]);
+    });
+
+    it('should not sleep after the final failed attempt and should preserve ApiError', async () => {
+      const delays: number[] = [];
+      spyOn(_retrySleep, 'sleep').and.callFake(async (ms: number) => {
+        delays.push(ms);
+      });
+
+      const client = new ApiClient({
+        auth: new FakeAuth('test-api-key'),
+        apiKey: 'test-api-key',
+        httpOptions: {
+          retryOptions: {attempts: 3},
+          fetch: async () =>
+            new Response(
+              JSON.stringify({
+                error: {
+                  code: 429,
+                  status: 'RESOURCE_EXHAUSTED',
+                  details: [
+                    {
+                      '@type': 'type.googleapis.com/google.rpc.RetryInfo',
+                      retryDelay: '30s',
+                    },
+                  ],
+                },
+              }),
+              {
+                status: 429,
+                headers: {
+                  'content-type': 'application/json',
+                  'retry-after': '30',
+                },
+              },
+            ),
+        },
+        uploader: new CrossUploader(),
+        downloader: new CrossDownloader(),
+      });
+
+      let caught: {name?: string; status?: number} | undefined;
+      await client
+        .request({path: 'test-path', httpMethod: 'POST'})
+        .catch((e) => {
+          caught = e;
+        });
+
+      expect(caught?.name).toEqual('ApiError');
+      expect(caught?.status).toEqual(429);
+      expect(delays).toEqual([30000, 30000]);
+    });
+
+    it('should respect RetryInfo in array error payloads on streaming requests', async () => {
+      const delays: number[] = [];
+      spyOn(_retrySleep, 'sleep').and.callFake(async (ms: number) => {
+        delays.push(ms);
+      });
+
+      let call = 0;
+      const client = new ApiClient({
+        auth: new FakeAuth('test-api-key'),
+        apiKey: 'test-api-key',
+        httpOptions: {
+          retryOptions: {attempts: 2, jitter: 0},
+          fetch: async () => {
+            call++;
+            if (call === 1) {
+              return new Response(
+                JSON.stringify([
+                  {
+                    error: {
+                      code: 429,
+                      status: 'RESOURCE_EXHAUSTED',
+                      details: [
+                        {
+                          '@type': 'type.googleapis.com/google.rpc.RetryInfo',
+                          retryDelay: '15s',
+                        },
+                      ],
+                    },
+                  },
+                ]),
+                {status: 429, headers: {'content-type': 'application/json'}},
+              );
+            }
+            return new Response('data: {"ok":true}\n\n', {
+              status: 200,
+              headers: {'content-type': 'text/event-stream'},
+            });
+          },
+        },
+        uploader: new CrossUploader(),
+        downloader: new CrossDownloader(),
+      });
+
+      const stream = await client.requestStream({
+        path: 'test-path',
+        httpMethod: 'POST',
+      });
+      const chunks = [];
+      for await (const chunk of stream) {
+        chunks.push(await chunk.json());
+      }
+      expect(call).toBe(2);
+      expect(delays).toEqual([15000]);
+      expect(chunks).toEqual([{ok: true}]);
+    });
+
+    it('should abort immediately during a long server retry delay when caller aborts', async () => {
+      const controller = new AbortController();
+      let calls = 0;
+      const client = new ApiClient({
+        auth: new FakeAuth('test-api-key'),
+        apiKey: 'test-api-key',
+        httpOptions: {
+          retryOptions: {attempts: 3},
+          fetch: async () => {
+            calls++;
+            return new Response(
+              JSON.stringify({
+                error: {
+                  code: 429,
+                  status: 'RESOURCE_EXHAUSTED',
+                  details: [
+                    {
+                      '@type': 'type.googleapis.com/google.rpc.RetryInfo',
+                      retryDelay: '30s',
+                    },
+                  ],
+                },
+              }),
+              {status: 429, headers: {'content-type': 'application/json'}},
+            );
+          },
+        },
+        uploader: new CrossUploader(),
+        downloader: new CrossDownloader(),
+      });
+
+      const start = Date.now();
+      setTimeout(() => controller.abort(), 20);
+      let caught: Error | undefined;
+      await client
+        .request({
+          path: 'test-path',
+          httpMethod: 'POST',
+          abortSignal: controller.signal,
+        })
+        .catch((e: Error) => {
+          caught = e;
+        });
+
+      expect(caught).toBeDefined();
+      expect(calls).toBe(1);
+      expect(Date.now() - start).toBeLessThan(1000);
+    });
+
+    it('should not retry non-network TypeErrors', async () => {
+      let calls = 0;
+      const typeError = new TypeError('Invalid header value');
+      const client = new ApiClient({
+        auth: new FakeAuth('test-api-key'),
+        apiKey: 'test-api-key',
+        httpOptions: {
+          retryOptions: {attempts: 3, ...noBackoff},
+          fetch: async () => {
+            calls++;
+            throw typeError;
+          },
+        },
+        uploader: new CrossUploader(),
+        downloader: new CrossDownloader(),
+      });
+
+      let caught: unknown;
+      await client
+        .request({path: 'test-path', httpMethod: 'POST'})
+        .catch((e) => {
+          caught = e;
+        });
+
+      expect(caught).toBe(typeError);
+      expect(calls).toBe(1);
     });
   });
 
