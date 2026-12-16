@@ -2,19 +2,6 @@
 
 
 
-## [3.11.0](https://github.com/googleapis/js-genai/compare/v3.10.0...v3.11.0) (2026-12-16)
-
-
-### Features
-
-* expose "auto" video processing mode in Interactions API SDKs ([c5e8e3b](https://github.com/googleapis/js-genai/commit/c5e8e3b47ddd289337ef84c47db995348892ddae))
-* publish Live Interactions audio, transcript, standby, and input_mode surface to public SDKs ([793dba5](https://github.com/googleapis/js-genai/commit/793dba56cd276802ba6053e820e06c20fb6a3a68))
-
-
-### Bug Fixes
-
-* allow multiSpeakerVoiceConfig in Live API speechConfig ([1fd0461](https://github.com/googleapis/js-genai/commit/1fd0461bee79f8fe7c8bc78f36c610c6337c7f93))
-
 ## [3.10.0](https://github.com/googleapis/js-genai/compare/v3.9.0...v3.10.0) (2026-12-15)
 
 
