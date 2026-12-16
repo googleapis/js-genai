@@ -3270,9 +3270,6 @@ describe('Live Interactions public models and events', () => {
     const standbyConfig: Interactions.StandbyConfig = {
       idle_timeout_seconds: 15,
     };
-    const activityHandling: NonNullable<
-      Interactions.AudioConfig['activity_handling']
-    > = 'start_of_activity_interrupts';
     const endSensitivity: NonNullable<
       Interactions.AudioConfig['end_of_speech_sensitivity']
     > = 'low';
@@ -3281,7 +3278,6 @@ describe('Live Interactions public models and events', () => {
     > = 'high';
     const vadMode: NonNullable<Interactions.AudioConfig['vad_mode']> = 'manual';
     const audioConfig: Interactions.AudioConfig = {
-      activity_handling: activityHandling,
       end_of_speech_sensitivity: endSensitivity,
       prefix_padding_ms: 100,
       silence_duration_ms: 300,
@@ -3321,7 +3317,6 @@ describe('Live Interactions public models and events', () => {
       input_mode: 'silent',
       generation_config: {
         audio_config: {
-          activity_handling: 'start_of_activity_interrupts',
           end_of_speech_sensitivity: 'low',
           prefix_padding_ms: 100,
           silence_duration_ms: 300,
@@ -3346,9 +3341,8 @@ describe('Live Interactions public models and events', () => {
           type: 'object',
           properties: {city: {type: 'string'}},
         },
-        behavior: 'non_blocking',
       },
-      {type: 'function', name: 'end_call', behavior: 'blocking'},
+      {type: 'function', name: 'end_call'},
     ];
     const clearTools: Interactions.InteractionConfigUpdate = {
       event_type: 'interaction.update',
@@ -3409,10 +3403,6 @@ describe('Live Interactions public models and events', () => {
       {event_type: 'output.interrupted'},
       {event_type: 'media.standby', reason: 'idle_timeout'},
       {event_type: 'media.active', reason: 'speech_detected'},
-      {
-        event_type: 'usage_update',
-        total_tokens: 42,
-      },
       {event_type: 'interaction.requires_reconnection'},
     ];
     const factory = new FakeWebSocketFactory();
@@ -3437,12 +3427,6 @@ describe('Live Interactions public models and events', () => {
       expect(transcriptDelta.transcription_type).toBe('interim');
     } else {
       fail(`unexpected event ${transcriptDelta.event_type}`);
-    }
-    const usage = received[10];
-    if (usage.event_type === 'usage_update') {
-      expect(usage.total_tokens).toBe(42);
-    } else {
-      fail(`unexpected event ${usage.event_type}`);
     }
     const finalUsage: Interactions.Usage = {
       total_tokens: 42,
@@ -3488,14 +3472,7 @@ describe('Live Interactions public models and events', () => {
     expect(received).toEqual(serverEvents);
   });
 
-  it('type-checks public function behavior and audio timing models', () => {
-    const behavior: NonNullable<Interactions.Function['behavior']> =
-      'future_mode';
-    const tool: Interactions.Function = {
-      type: 'function',
-      name: 'future_tool',
-      behavior,
-    };
+  it('type-checks public audio timing models', () => {
     const timing: Interactions.AudioTiming = {
       type: 'audio_timing',
       step_index: 1,
@@ -3506,11 +3483,6 @@ describe('Live Interactions public models and events', () => {
     };
     const annotation: Interactions.Annotation = timing;
 
-    expect(JSON.parse(JSON.stringify(tool))).toEqual({
-      type: 'function',
-      name: 'future_tool',
-      behavior: 'future_mode',
-    });
     expect(JSON.parse(JSON.stringify(annotation))).toEqual(timing);
   });
 });

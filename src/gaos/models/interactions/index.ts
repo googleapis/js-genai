@@ -216,7 +216,6 @@ export * from "./url-context-result-delta.js";
 export * from "./url-context-result-step.js";
 export * from "./url-context-result.js";
 export * from "./url-context.js";
-export * from "./usage-update-event.js";
 export * from "./usage.js";
 export * from "./user-action-input.js";
 export * from "./user-input-step.js";

@@ -230,7 +230,6 @@ import type { URLContextResultDelta as URLContextResultDelta$Import } from "./mo
 import type { URLContextResultStep as URLContextResultStep$Import } from "./models/interactions/url-context-result-step.js";
 import type { URLContextResult as URLContextResult$Import } from "./models/interactions/url-context-result.js";
 import type { URLContext as URLContext$Import } from "./models/interactions/url-context.js";
-import type { UsageUpdateEvent as UsageUpdateEvent$Import } from "./models/interactions/usage-update-event.js";
 import type { Usage as Usage$Import } from "./models/interactions/usage.js";
 import type { UserActionInput as UserActionInput$Import } from "./models/interactions/user-action-input.js";
 import type { UserInputStep as UserInputStep$Import } from "./models/interactions/user-input-step.js";
@@ -519,7 +518,6 @@ type URLContextCallStep$ = URLContextCallStep$Import;
 type URLContextResult$ = URLContextResult$Import;
 type URLContextResultStep$ = URLContextResultStep$Import;
 type Usage$ = Usage$Import;
-type UsageUpdateEvent$ = UsageUpdateEvent$Import;
 type UserActionInput$ = UserActionInput$Import;
 type UserInputStep$ = UserInputStep$Import;
 type VideoConfig$ = VideoConfig$Import;
@@ -617,11 +615,6 @@ type GroundingToolCount$ = GroundingToolCount$Import;
 type InputTokensByModality$ = ModalityTokens$Import;
 type OutputTokensByModality$ = ModalityTokens$Import;
 type ToolUseTokensByModality$ = ModalityTokens$Import;
-type CachedTokensByModality$2 = ModalityTokens$Import;
-type GroundingToolCount$2 = GroundingToolCount$Import;
-type InputTokensByModality$2 = ModalityTokens$Import;
-type OutputTokensByModality$2 = ModalityTokens$Import;
-type ToolUseTokensByModality$2 = ModalityTokens$Import;
 type Static$ = StaticMediaProcessing$Import;
 type ListTriggerExecutionsResponse$ = ListTriggerExecutionsResponse$Import;
 type ListTriggersResponse$ = ListTriggersResponse$Import;
@@ -971,7 +964,6 @@ export type URLContextCallStep = URLContextCallStep$;
 export type URLContextResult = URLContextResult$;
 export type URLContextResultStep = URLContextResultStep$;
 export type Usage = Usage$;
-export type UsageUpdateEvent = UsageUpdateEvent$;
 export type UserActionInput = UserActionInput$;
 export type UserInputStep = UserInputStep$;
 export type Verbatim = Verbatim$;
@@ -1232,7 +1224,6 @@ export declare namespace Interactions {
   export type URLContextResult = URLContextResult$;
   export interface URLContextResultStep extends URLContextResultStep$ {}
   export interface Usage extends Usage$ {}
-  export interface UsageUpdateEvent extends UsageUpdateEvent$ {}
   export type UserActionInput = UserActionInput$;
   export type UserInputStep = UserInputStep$;
   export type VideoConfig = VideoConfig$;
@@ -1411,13 +1402,6 @@ export declare namespace Interactions {
     export type InputTokensByModality = InputTokensByModality$;
     export type OutputTokensByModality = OutputTokensByModality$;
     export type ToolUseTokensByModality = ToolUseTokensByModality$;
-  }
-  export namespace UsageUpdateEvent {
-    export type CachedTokensByModality = CachedTokensByModality$2;
-    export type GroundingToolCount = GroundingToolCount$2;
-    export type InputTokensByModality = InputTokensByModality$2;
-    export type OutputTokensByModality = OutputTokensByModality$2;
-    export type ToolUseTokensByModality = ToolUseTokensByModality$2;
   }
   export namespace VideoContent {
     export type Static = Static$;

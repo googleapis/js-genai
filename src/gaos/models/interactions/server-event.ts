@@ -30,7 +30,6 @@ import { StepStop } from "./step-stop.js";
 import { TranscriptEventDelta } from "./transcript-event-delta.js";
 import { TranscriptEventStart } from "./transcript-event-start.js";
 import { TranscriptEventStop } from "./transcript-event-stop.js";
-import { UsageUpdateEvent } from "./usage-update-event.js";
 
 /**
  * Top-level server->client wire message.
@@ -57,5 +56,4 @@ export type ServerEvent =
   | StepStop
   | (TranscriptEventDelta & { event_type: "output.transcript.delta" })
   | (TranscriptEventStart & { event_type: "output.transcript.start" })
-  | (TranscriptEventStop & { event_type: "output.transcript.stop" })
-  | (UsageUpdateEvent & { event_type: "usage_update" });
+  | (TranscriptEventStop & { event_type: "output.transcript.stop" });

@@ -14,23 +14,6 @@ import { AudioStream } from "./audio-stream.js";
 import { StandbyConfig } from "./standby-config.js";
 
 /**
- * How user activity affects a model response that is being generated or
- *
- * @remarks
- * played back.
- *
- * Only applies to turn-based live sessions; models that do not support
- * `NO_INTERRUPTION` reject it with `INVALID_ARGUMENT`. Does not suppress
- * non-speech interruptions such as `INTERRUPT` tool responses, client text
- * inputs, or early `PlaybackComplete`. Leave unset to preserve the model
- * default.
- */
-export type ActivityHandling =
-  | "start_of_activity_interrupts"
-  | "no_interruption"
-  | (string & {});
-
-/**
  * Sensitivity for automatic end-of-speech detection.
  *
  * @remarks
@@ -68,19 +51,6 @@ export type VadMode = "auto" | "manual" | (string & {});
  * Configuration for audio processing in interactions.
  */
 export type AudioConfig = {
-  /**
-   * How user activity affects a model response that is being generated or
-   *
-   * @remarks
-   * played back.
-   *
-   * Only applies to turn-based live sessions; models that do not support
-   * `NO_INTERRUPTION` reject it with `INVALID_ARGUMENT`. Does not suppress
-   * non-speech interruptions such as `INTERRUPT` tool responses, client text
-   * inputs, or early `PlaybackComplete`. Leave unset to preserve the model
-   * default.
-   */
-  activity_handling?: ActivityHandling | undefined;
   /**
    * Sensitivity for automatic end-of-speech detection.
    *
