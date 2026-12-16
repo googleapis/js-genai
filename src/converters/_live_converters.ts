@@ -1255,6 +1255,17 @@ export function liveConnectConfigToMldev(
     common.setValueByPath(parentObject, ['setup', 'labels'], fromLabels);
   }
 
+  const fromHistoryConfig = common.getValueByPath(fromObject, [
+    'historyConfig',
+  ]);
+  if (parentObject !== undefined && fromHistoryConfig != null) {
+    common.setValueByPath(
+      parentObject,
+      ['setup', 'historyConfig'],
+      fromHistoryConfig,
+    );
+  }
+
   return toObject;
 }
 
@@ -1512,6 +1523,17 @@ export function liveConnectConfigToVertex(
   const fromLabels = common.getValueByPath(fromObject, ['labels']);
   if (parentObject !== undefined && fromLabels != null) {
     common.setValueByPath(parentObject, ['setup', 'labels'], fromLabels);
+  }
+
+  const fromHistoryConfig = common.getValueByPath(fromObject, [
+    'historyConfig',
+  ]);
+  if (parentObject !== undefined && fromHistoryConfig != null) {
+    common.setValueByPath(
+      parentObject,
+      ['setup', 'historyConfig'],
+      fromHistoryConfig,
+    );
   }
 
   return toObject;
@@ -2175,6 +2197,13 @@ export function partToMldev(fromObject: types.Part): Record<string, unknown> {
     common.setValueByPath(toObject, ['audioMetadata'], fromAudioMetadata);
   }
 
+  const fromImageMetadata = common.getValueByPath(fromObject, [
+    'imageMetadata',
+  ]);
+  if (fromImageMetadata != null) {
+    common.setValueByPath(toObject, ['imageMetadata'], fromImageMetadata);
+  }
+
   return toObject;
 }
 
@@ -2324,6 +2353,13 @@ export function partToVertex(fromObject: types.Part): Record<string, unknown> {
   ]);
   if (fromAudioMetadata != null) {
     common.setValueByPath(toObject, ['audioMetadata'], fromAudioMetadata);
+  }
+
+  const fromImageMetadata = common.getValueByPath(fromObject, [
+    'imageMetadata',
+  ]);
+  if (fromImageMetadata != null) {
+    common.setValueByPath(toObject, ['imageMetadata'], fromImageMetadata);
   }
 
   return toObject;

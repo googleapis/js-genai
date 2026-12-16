@@ -32,11 +32,7 @@ export type CreateDecisionRequest = {
    */
   input: DecisionInputContent | Array<DecisionInputContent> | string;
   /**
-   * Required. The name of the `Model` to use for evaluating the decisions.
-   *
-   * @remarks
-   *
-   * Format: `models/{model}`.
+   * Required. The name of the `Model` used for evaluating the decisions.
    */
   model: string;
   /**

@@ -1418,6 +1418,11 @@ export function generateContentConfigToMldev(
     common.setValueByPath(parentObject, ['store'], fromStore);
   }
 
+  const fromCacheControl = common.getValueByPath(fromObject, ['cacheControl']);
+  if (parentObject !== undefined && fromCacheControl != null) {
+    common.setValueByPath(parentObject, ['cacheControl'], fromCacheControl);
+  }
+
   return toObject;
 }
 
@@ -1618,6 +1623,16 @@ export function imageConfigToMldev(
     throw new Error(
       'prominentPeople parameter is only supported in Gemini Enterprise Agent Platform mode, not in Gemini Developer API mode.',
     );
+  }
+
+  const fromBackground = common.getValueByPath(fromObject, ['background']);
+  if (fromBackground != null) {
+    common.setValueByPath(toObject, ['background'], fromBackground);
+  }
+
+  const fromTask = common.getValueByPath(fromObject, ['task']);
+  if (fromTask != null) {
+    common.setValueByPath(toObject, ['task'], fromTask);
   }
 
   return toObject;
@@ -1993,6 +2008,13 @@ export function partToMldev(fromObject: types.Part): Record<string, unknown> {
   ]);
   if (fromAudioMetadata != null) {
     common.setValueByPath(toObject, ['audioMetadata'], fromAudioMetadata);
+  }
+
+  const fromImageMetadata = common.getValueByPath(fromObject, [
+    'imageMetadata',
+  ]);
+  if (fromImageMetadata != null) {
+    common.setValueByPath(toObject, ['imageMetadata'], fromImageMetadata);
   }
 
   return toObject;

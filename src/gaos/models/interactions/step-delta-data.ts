@@ -22,6 +22,7 @@ import { GoogleMapsCallDelta } from "./google-maps-call-delta.js";
 import { GoogleMapsResultDelta } from "./google-maps-result-delta.js";
 import { GoogleSearchCallDelta } from "./google-search-call-delta.js";
 import { GoogleSearchResultDelta } from "./google-search-result-delta.js";
+import { ImageAnnotationDelta } from "./image-annotation-delta.js";
 import { ImageDelta } from "./image-delta.js";
 import { MCPServerToolCallDelta } from "./mcp-server-tool-call-delta.js";
 import { MCPServerToolResultDelta } from "./mcp-server-tool-result-delta.js";
@@ -52,6 +53,7 @@ export type StepDeltaData =
   | GoogleMapsResultDelta
   | GoogleSearchCallDelta
   | GoogleSearchResultDelta
+  | ImageAnnotationDelta
   | ImageDelta
   | MCPServerToolCallDelta
   | MCPServerToolResultDelta

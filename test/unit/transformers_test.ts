@@ -17,6 +17,7 @@ import {
   tIsMultimodalEmbeddingModel,
   tIsVertexEmbedContentModel,
   tIsVertexMaasModel,
+  tLiveSpeechConfig,
   tModel,
   tModelsUrl,
   tPart,
@@ -254,6 +255,26 @@ describe('tSpeechConfig', () => {
       },
     };
     expect(tSpeechConfig('voice-name')).toEqual(speechConfig);
+  });
+});
+
+describe('tLiveSpeechConfig', () => {
+  it('passes through multiSpeakerVoiceConfig', () => {
+    const speechConfig: types.SpeechConfig = {
+      multiSpeakerVoiceConfig: {
+        speakerVoiceConfigs: [
+          {
+            speaker: 'Alice',
+            voiceConfig: {prebuiltVoiceConfig: {voiceName: 'leda'}},
+          },
+          {
+            speaker: 'Bob',
+            voiceConfig: {prebuiltVoiceConfig: {voiceName: 'kore'}},
+          },
+        ],
+      },
+    };
+    expect(tLiveSpeechConfig(speechConfig)).toEqual(speechConfig);
   });
 });
 
@@ -1592,12 +1613,12 @@ describe('tContents', () => {
 
 describe('tFileName', () => {
   it('no change', () => {
-    const fileName = 'test file name';
+    const fileName = 'test-file-name';
     expect(tFileName(fileName)).toEqual(fileName);
   });
 
   it('file starts with files/', () => {
-    const fileName = 'test file name';
+    const fileName = 'test-file-name';
     const fileNameWithFilesPrefix = `files/${fileName}`;
     expect(tFileName(fileNameWithFilesPrefix)).toEqual(fileName);
   });

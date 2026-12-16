@@ -45,6 +45,31 @@ export type ImageConfigAspectRatio =
 export type ImageConfigImageSize = "1K" | "2K" | "4K" | "512" | (string & {});
 
 /**
+ * Controls whether the model can generate images of people.
+ */
+export type PersonGeneration =
+  | "allow_all"
+  | "allow_adult"
+  | "allow_none"
+  | (string & {});
+
+/**
+ * Controls whether the model can generate images of prominent people. If used
+ *
+ * @remarks
+ * with `person_generation`, `person_generation` takes precedence.
+ */
+export type ProminentPeople = "allow" | "block" | (string & {});
+
+/**
+ * Optional image task. If not specified, the model decides what to do from
+ *
+ * @remarks
+ * the input prompt and images.
+ */
+export type ImageConfigTask = "upscale" | "svg_layering" | (string & {});
+
+/**
  * The configuration for image interaction.
  *
  * @deprecated class: This will be removed in a future release, please migrate away from it as soon as possible.
@@ -67,4 +92,22 @@ export type ImageConfig = {
    * `4K`. If not specified, the model will use default value `1K`.
    */
   image_size?: ImageConfigImageSize | undefined;
+  /**
+   * Controls whether the model can generate images of people.
+   */
+  person_generation?: PersonGeneration | undefined;
+  /**
+   * Controls whether the model can generate images of prominent people. If used
+   *
+   * @remarks
+   * with `person_generation`, `person_generation` takes precedence.
+   */
+  prominent_people?: ProminentPeople | undefined;
+  /**
+   * Optional image task. If not specified, the model decides what to do from
+   *
+   * @remarks
+   * the input prompt and images.
+   */
+  task?: ImageConfigTask | undefined;
 };

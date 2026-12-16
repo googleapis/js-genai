@@ -718,7 +718,7 @@ describe('live', () => {
     expect(session).toBeDefined();
   });
 
-  it('connect should reject multi speaker speech config', async () => {
+  it('connect should send setup message with multi speaker speech config', async () => {
     const apiClient = new ApiClient({
       auth: new FakeAuth(),
       apiKey: 'test-api-key',
@@ -742,21 +742,49 @@ describe('live', () => {
       },
     );
     spyOn(websocket, 'connect').and.callThrough();
+    let websocketSpy = spyOn(websocket, 'send').and.callThrough();
     spyOn(websocketFactory, 'create').and.callFake(
       (url, headers, callbacks) => {
         // Update the websocket spy instance with callbacks provided by
         // the websocket factory.
         websocket = new FakeWebSocket(url, headers, callbacks);
         spyOn(websocket, 'connect').and.callThrough();
-        const _websocketSpy = spyOn(websocket, 'send').and.callThrough();
+        websocketSpy = spyOn(websocket, 'send').and.callThrough();
         return websocket;
       },
     );
 
-    try {
-      const _ = await live.connect({
+    const session = await live.connect({
+      model: 'models/gemini-live-2.5-flash-preview',
+      config: {
+        speechConfig: {
+          multiSpeakerVoiceConfig: {
+            speakerVoiceConfigs: [
+              {
+                speaker: 'Alice',
+                voiceConfig: {prebuiltVoiceConfig: {voiceName: 'leda'}},
+              },
+              {
+                speaker: 'Bob',
+                voiceConfig: {prebuiltVoiceConfig: {voiceName: 'kore'}},
+              },
+            ],
+          },
+        },
+      },
+      callbacks: {
+        onmessage: function (e: types.LiveServerMessage) {
+          void e;
+        },
+      },
+    });
+
+    const websocketSpyCall = websocketSpy.calls.all()[0];
+    expect(JSON.parse(websocketSpyCall.args[0])).toEqual({
+      setup: {
         model: 'models/gemini-live-2.5-flash-preview',
-        config: {
+        generationConfig: {
+          responseModalities: ['AUDIO'],
           speechConfig: {
             multiSpeakerVoiceConfig: {
               speakerVoiceConfigs: [
@@ -772,19 +800,9 @@ describe('live', () => {
             },
           },
         },
-        callbacks: {
-          onmessage: function (e: types.LiveServerMessage) {
-            void e;
-          },
-        },
-      });
-    } catch (e) {
-      if (e instanceof Error) {
-        expect(e.message).toBe(
-          'multiSpeakerVoiceConfig is not supported in the live API.',
-        );
-      }
-    }
+      },
+    });
+    expect(session).toBeDefined();
   });
 
   it('connect should send setup message with MCP tools', async () => {

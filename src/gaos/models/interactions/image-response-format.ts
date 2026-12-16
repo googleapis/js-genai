@@ -31,6 +31,11 @@ export type ImageResponseFormatAspectRatio =
   | (string & {});
 
 /**
+ * Background transparency mode for the image output.
+ */
+export type ImageBackground = "auto" | "transparent" | "opaque" | (string & {});
+
+/**
  * The delivery mode for the image output.
  */
 export type ImageResponseFormatDelivery = "inline" | "uri" | (string & {});
@@ -43,12 +48,16 @@ export type ImageResponseFormatImageSize =
   | "1K"
   | "2K"
   | "4K"
+  | "8K"
   | (string & {});
 
 /**
  * The MIME type of the image output.
  */
-export type ImageResponseFormatMimeType = "image/jpeg" | (string & {});
+export type ImageResponseFormatMimeType =
+  | "image/jpeg"
+  | "image/png"
+  | (string & {});
 
 /**
  * Configuration for image output format.
@@ -59,9 +68,20 @@ export type ImageResponseFormat = {
    */
   aspect_ratio?: ImageResponseFormatAspectRatio | undefined;
   /**
+   * Background transparency mode for the image output.
+   */
+  background?: ImageBackground | undefined;
+  /**
    * The delivery mode for the image output.
    */
   delivery?: ImageResponseFormatDelivery | undefined;
+  /**
+   * The Cloud Storage URI to write the image output to. Required for Vertex if
+   *
+   * @remarks
+   * delivery mode is URI.
+   */
+  gcs_uri?: string | undefined;
   /**
    * The size of the image output.
    */

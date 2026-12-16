@@ -11,6 +11,7 @@
  */
 
 import type { AgentConfig as AgentConfig$Import } from "./models/agents/agent-config.js";
+import type { AgentEnvironment as AgentEnvironment$Import } from "./models/agents/agent-environment.js";
 import type { AgentListResponse as AgentListResponse$Import } from "./models/agents/agent-list-response.js";
 import type { AgentTemplateCreateParams as AgentTemplateCreateParams$Import } from "./models/agents/agent-template-create-params.js";
 import type { AgentTemplateListResponse as AgentTemplateListResponse$Import } from "./models/agents/agent-template-list-response.js";
@@ -119,9 +120,14 @@ import type { GoogleSearchResult as GoogleSearchResult$Import } from "./models/i
 import type { GoogleSearch as GoogleSearch$Import } from "./models/interactions/google-search.js";
 import type { GroundingToolCount as GroundingToolCount$Import } from "./models/interactions/grounding-tool-count.js";
 import type { HarmCategory as HarmCategory$Import } from "./models/interactions/harm-category.js";
+import type { ImageAnnotationDelta as ImageAnnotationDelta$Import } from "./models/interactions/image-annotation-delta.js";
+import type { ImageAnnotation as ImageAnnotation$Import } from "./models/interactions/image-annotation.js";
+import type { ImageConfig as ImageConfig$Import } from "./models/interactions/image-config.js";
 import type { ImageContent as ImageContent$Import } from "./models/interactions/image-content.js";
 import type { ImageDelta as ImageDelta$Import } from "./models/interactions/image-delta.js";
+import type { ImageMetadata as ImageMetadata$Import } from "./models/interactions/image-metadata.js";
 import type { ImageResponseFormat as ImageResponseFormat$Import } from "./models/interactions/image-response-format.js";
+import type { ImageURLCitation as ImageURLCitation$Import } from "./models/interactions/image-url-citation.js";
 import type { InputEvent as InputEvent$Import } from "./models/interactions/input-event.js";
 import type { InteractionAuthTokenCreateParams as InteractionAuthTokenCreateParams$Import } from "./models/interactions/interaction-auth-token-create-params.js";
 import type { InteractionAuthToken as InteractionAuthToken$Import } from "./models/interactions/interaction-auth-token.js";
@@ -149,6 +155,7 @@ import type { ProcessingCallDelta as ProcessingCallDelta$Import } from "./models
 import type { ProcessingCallStep as ProcessingCallStep$Import } from "./models/interactions/processing-call-step.js";
 import type { ProcessingResultDelta as ProcessingResultDelta$Import } from "./models/interactions/processing-result-delta.js";
 import type { ProcessingResultStep as ProcessingResultStep$Import } from "./models/interactions/processing-result-step.js";
+import type { RequestCacheControl as RequestCacheControl$Import } from "./models/interactions/request-cache-control.js";
 import type { RetrievalCallArguments as RetrievalCallArguments$Import } from "./models/interactions/retrieval-call-arguments.js";
 import type { RetrievalCallDelta as RetrievalCallDelta$Import } from "./models/interactions/retrieval-call-delta.js";
 import type { RetrievalCallStep as RetrievalCallStep$Import } from "./models/interactions/retrieval-call-step.js";
@@ -294,6 +301,7 @@ type AgentConfig$ = AgentConfig$Import;
 type AgentCreateParams$ = CreateAgentParams$Import;
 type AgentDeleteParams$ = DeleteAgentParams$Import;
 type AgentDeleteResponse$ = Empty$Import;
+type AgentEnvironment$ = AgentEnvironment$Import;
 type AgentGetParams$ = GetAgentParams$Import;
 type AgentListParams$ = ListAgentsParams$Import;
 type AgentListResponse$ = AgentListResponse$Import;
@@ -397,8 +405,12 @@ type GoogleSearchCallStep$ = GoogleSearchCallStep$Import;
 type GoogleSearchResult$ = GoogleSearchResult$Import;
 type GoogleSearchResultStep$ = GoogleSearchResultStep$Import;
 type HarmCategory$ = HarmCategory$Import;
+type ImageAnnotation$ = ImageAnnotation$Import;
+type ImageConfig$ = ImageConfig$Import;
 type ImageContent$ = ImageContent$Import;
+type ImageMetadata$ = ImageMetadata$Import;
 type ImageResponseFormat$ = ImageResponseFormat$Import;
+type ImageURLCitation$ = ImageURLCitation$Import;
 type InputEvent$ = InputEvent$Import;
 type Interaction$ = Interaction$Import;
 type InteractionAuthToken$ = InteractionAuthToken$Import;
@@ -424,6 +436,7 @@ type PageProcessingOptions$ = PageProcessingOptions$Import;
 type PlaceCitation$ = PlaceCitation$Import;
 type ProcessingCallStep$ = ProcessingCallStep$Import;
 type ProcessingResultStep$ = ProcessingResultStep$Import;
+type RequestCacheControl$ = RequestCacheControl$Import;
 type RetrievalCallArguments$ = RetrievalCallArguments$Import;
 type RetrievalCallDelta$ = RetrievalCallDelta$Import;
 type RetrievalCallStep$ = RetrievalCallStep$Import;
@@ -508,6 +521,7 @@ type GoogleMapsResult$2 = GoogleMapsResultDelta$Import;
 type GoogleSearchCall$ = GoogleSearchCallDelta$Import;
 type GoogleSearchResult$2 = GoogleSearchResultDelta$Import;
 type Image$ = ImageDelta$Import;
+type ImageAnnotationDelta$ = ImageAnnotationDelta$Import;
 type MCPServerToolCall$ = MCPServerToolCallDelta$Import;
 type MCPServerToolResult$ = MCPServerToolResultDelta$Import;
 type Metadata$ = StepDeltaMetadata$Import;
@@ -621,6 +635,7 @@ export type AgentConfig = AgentConfig$;
 export type AgentCreateParams = AgentCreateParams$;
 export type AgentDeleteParams = AgentDeleteParams$;
 export type AgentDeleteResponse = AgentDeleteResponse$;
+export type AgentEnvironment = AgentEnvironment$;
 export type AgentGetParams = AgentGetParams$;
 export type AgentListParams = AgentListParams$;
 export type AgentListResponse = AgentListResponse$;
@@ -737,8 +752,13 @@ export type HarmCategory = HarmCategory$;
 export type HttpBearerConfig = HttpBearerConfig$;
 export type HttpBearerUpdateConfig = HttpBearerUpdateConfig$;
 export type Image = Image$;
+export type ImageAnnotation = ImageAnnotation$;
+export type ImageAnnotationDelta = ImageAnnotationDelta$;
+export type ImageConfig = ImageConfig$;
 export type ImageContent = ImageContent$;
+export type ImageMetadata = ImageMetadata$;
 export type ImageResponseFormat = ImageResponseFormat$;
+export type ImageURLCitation = ImageURLCitation$;
 export type InjectionLocation = InjectionLocation$;
 export type InjectionLocationEnum = InjectionLocationEnum$;
 export type InputEvent = InputEvent$;
@@ -800,6 +820,7 @@ export type PromptedVoice = PromptedVoice$;
 export type PromptFeedback = PromptFeedback$;
 export type Question = Question$;
 export type ReplicatedVoice = ReplicatedVoice$;
+export type RequestCacheControl = RequestCacheControl$;
 export type Result = Result$;
 export type Retrieval = Retrieval$;
 export type RetrievalCallArguments = RetrievalCallArguments$;
@@ -912,6 +933,7 @@ export declare namespace Agents {
   export type AgentCreateParams = AgentCreateParams$;
   export type AgentDeleteParams = AgentDeleteParams$;
   export type AgentDeleteResponse = AgentDeleteResponse$;
+  export type AgentEnvironment = AgentEnvironment$;
   export type AgentGetParams = AgentGetParams$;
   export type AgentListParams = AgentListParams$;
   export type AgentListResponse = AgentListResponse$;
@@ -1030,8 +1052,12 @@ export declare namespace Interactions {
   export type GoogleSearchResult = GoogleSearchResult$;
   export interface GoogleSearchResultStep extends GoogleSearchResultStep$ {}
   export type HarmCategory = HarmCategory$;
+  export type ImageAnnotation = ImageAnnotation$;
+  export type ImageConfig = ImageConfig$;
   export type ImageContent = ImageContent$;
+  export type ImageMetadata = ImageMetadata$;
   export type ImageResponseFormat = ImageResponseFormat$;
+  export type ImageURLCitation = ImageURLCitation$;
   export type InputEvent = InputEvent$;
   export type Interaction = Interaction$;
   export type InteractionAuthToken = InteractionAuthToken$;
@@ -1066,6 +1092,7 @@ export declare namespace Interactions {
   export interface PlaceCitation extends PlaceCitation$ {}
   export type ProcessingCallStep = ProcessingCallStep$;
   export type ProcessingResultStep = ProcessingResultStep$;
+  export type RequestCacheControl = RequestCacheControl$;
   export type RetrievalCallArguments = RetrievalCallArguments$;
   export interface RetrievalCallDelta extends RetrievalCallDelta$ {}
   export interface RetrievalCallStep extends RetrievalCallStep$ {}
@@ -1215,6 +1242,7 @@ export declare namespace Interactions {
     export type GoogleSearchCall = GoogleSearchCall$;
     export type GoogleSearchResult = GoogleSearchResult$2;
     export type Image = Image$;
+    export type ImageAnnotationDelta = ImageAnnotationDelta$;
     export type MCPServerToolCall = MCPServerToolCall$;
     export type MCPServerToolResult = MCPServerToolResult$;
     export type Metadata = Metadata$;

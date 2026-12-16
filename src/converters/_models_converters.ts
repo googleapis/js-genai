@@ -1837,6 +1837,11 @@ export function generateContentConfigToMldev(
     common.setValueByPath(parentObject, ['store'], fromStore);
   }
 
+  const fromCacheControl = common.getValueByPath(fromObject, ['cacheControl']);
+  if (parentObject !== undefined && fromCacheControl != null) {
+    common.setValueByPath(parentObject, ['cacheControl'], fromCacheControl);
+  }
+
   return toObject;
 }
 
@@ -2125,6 +2130,12 @@ export function generateContentConfigToVertex(
   if (common.getValueByPath(fromObject, ['store']) !== undefined) {
     throw new Error(
       'store parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.',
+    );
+  }
+
+  if (common.getValueByPath(fromObject, ['cacheControl']) !== undefined) {
+    throw new Error(
+      'cacheControl parameter is only supported in Gemini Developer API mode, not in Gemini Enterprise Agent Platform mode.',
     );
   }
 
@@ -3376,6 +3387,16 @@ export function imageConfigToMldev(
     );
   }
 
+  const fromBackground = common.getValueByPath(fromObject, ['background']);
+  if (fromBackground != null) {
+    common.setValueByPath(toObject, ['background'], fromBackground);
+  }
+
+  const fromTask = common.getValueByPath(fromObject, ['task']);
+  if (fromTask != null) {
+    common.setValueByPath(toObject, ['task'], fromTask);
+  }
+
   return toObject;
 }
 
@@ -3440,6 +3461,16 @@ export function imageConfigToVertex(
   ]);
   if (fromProminentPeople != null) {
     common.setValueByPath(toObject, ['prominentPeople'], fromProminentPeople);
+  }
+
+  const fromBackground = common.getValueByPath(fromObject, ['background']);
+  if (fromBackground != null) {
+    common.setValueByPath(toObject, ['background'], fromBackground);
+  }
+
+  const fromTask = common.getValueByPath(fromObject, ['task']);
+  if (fromTask != null) {
+    common.setValueByPath(toObject, ['task'], fromTask);
   }
 
   return toObject;
@@ -4046,6 +4077,13 @@ export function partToMldev(
     common.setValueByPath(toObject, ['audioMetadata'], fromAudioMetadata);
   }
 
+  const fromImageMetadata = common.getValueByPath(fromObject, [
+    'imageMetadata',
+  ]);
+  if (fromImageMetadata != null) {
+    common.setValueByPath(toObject, ['imageMetadata'], fromImageMetadata);
+  }
+
   return toObject;
 }
 
@@ -4198,6 +4236,13 @@ export function partToVertex(
   ]);
   if (fromAudioMetadata != null) {
     common.setValueByPath(toObject, ['audioMetadata'], fromAudioMetadata);
+  }
+
+  const fromImageMetadata = common.getValueByPath(fromObject, [
+    'imageMetadata',
+  ]);
+  if (fromImageMetadata != null) {
+    common.setValueByPath(toObject, ['imageMetadata'], fromImageMetadata);
   }
 
   return toObject;

@@ -28,7 +28,7 @@ export type VideoContentMimeType =
   | "video/3gpp"
   | (string & {});
 
-export type ProcessingEnum = "static" | "agentic" | (string & {});
+export type ProcessingEnum = "static" | "agentic" | "auto" | (string & {});
 
 /**
  * How the model processes this video for understanding.

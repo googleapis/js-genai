@@ -11,6 +11,7 @@
  */
 
 import { AgentConfig } from "./agent-config.js";
+import { AgentEnvironment } from "./agent-environment.js";
 import { AgentTool } from "./agent-tool.js";
 import { BaseEnvironment } from "./base-environment.js";
 
@@ -45,6 +46,14 @@ export type Agent = {
    * Agent description for developers to quickly read and understand.
    */
   description?: string | undefined;
+  /**
+   * Input only. The environment to provision for the agent on create: either an environment definition, or the ID of an existing environment to copy. Not returned; read the provisioned environment from `environment_id`. Cannot be changed after create.
+   */
+  environment?: AgentEnvironment | undefined;
+  /**
+   * Output only. ID of the environment provisioned for this agent at create time. Interactions with the agent run in this environment. Ignored if set on create. To start from a copy of an existing environment, set `environment` to its ID instead. Cannot be changed after create.
+   */
+  environment_id?: string | undefined;
   /**
    * The unique identifier for the agent.
    */
