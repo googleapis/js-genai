@@ -30,6 +30,22 @@ export enum DocumentMetadataContentLayer {
   PAGE_TEXT = 'PAGE_TEXT',
 }
 
+/** How the model uses this image. */
+export enum ImageReferenceType {
+  /**
+   * Default value. No masked-editing role is assigned to the image.
+   */
+  REFERENCE_TYPE_UNSPECIFIED = 'REFERENCE_TYPE_UNSPECIFIED',
+  /**
+   * The image to edit; the mask is applied to it. At most one per turn. If no image is marked, the model selects the image to edit.
+   */
+  BASE_IMAGE = 'BASE_IMAGE',
+  /**
+   * A mask over the base image. White pixels mark the area to edit. Exactly one per masked edit; must match the base image's size.
+   */
+  MASK = 'MASK',
+}
+
 /** The strategy used by the model to process this part's media. This field is only meaningful for video parts (`inline_data` or `file_data` with a video MIME type). Non-video parts ignore this field. */
 export enum MediaProcessing {
   /**
@@ -476,6 +492,44 @@ export enum ProminentPeople {
   BLOCK_PROMINENT_PEOPLE = 'BLOCK_PROMINENT_PEOPLE',
 }
 
+/** Background transparency mode for generated images. */
+export enum Background {
+  /**
+   * Default value. Treated as `AUTO`.
+   */
+  BACKGROUND_UNSPECIFIED = 'BACKGROUND_UNSPECIFIED',
+  /**
+   * The model automatically decides whether the background is transparent or opaque based on the prompt. Supported when the output MIME type is `image/png`, `image/jpeg`, or unset (when unset, transparent images are returned as `image/png` and opaque images as `image/jpeg`).
+   */
+  AUTO = 'AUTO',
+  /**
+   * Generates an image with a transparent background. Supported when the output MIME type is `image/png` or unset (unset returns `image/png`); fails with `INVALID_ARGUMENT` when the output MIME type is `image/jpeg`.
+   */
+  TRANSPARENT = 'TRANSPARENT',
+  /**
+   * Generates an image with an opaque background.
+   */
+  OPAQUE = 'OPAQUE',
+}
+
+/** Optional image task.
+
+If not set, the model decides what to do from the prompt and input images. */
+export enum ImageTask {
+  /**
+   * The model decides what to do from the prompt and input images.
+   */
+  TASK_UNSPECIFIED = 'TASK_UNSPECIFIED',
+  /**
+   * Upscales the input images to `image_size` without changing their content. Returns one image per input image, in input order.
+   */
+  UPSCALE = 'UPSCALE',
+  /**
+   * Generates an image as separate SVG layers.
+   */
+  SVG_LAYERING = 'SVG_LAYERING',
+}
+
 /** The harm category to be blocked. */
 export enum HarmCategory {
   /**
@@ -606,6 +660,18 @@ export enum AudioTranscriptionConfigMode {
    * Smart transcription mode.
    */
   SMART = 'SMART',
+}
+
+/** Request-level prefix caching mode. Omitting `cache_control` applies the project or platform default. This enum is not supported in Gemini platform. */
+export enum RequestCacheControlMode {
+  /**
+   * Unspecified caching mode. Set `mode` explicitly when `cache_control` is provided on the request.
+   */
+  MODE_UNSPECIFIED = 'MODE_UNSPECIFIED',
+  /**
+   * Disables all cache writes for this request while still allowing cached-read lookups.
+   */
+  OFF = 'OFF',
 }
 
 /** Output only. The reason why the model stopped generating tokens. If empty, the model has not stopped generating. */
@@ -1428,22 +1494,6 @@ export enum PartMediaResolutionLevel {
   MEDIA_RESOLUTION_ULTRA_HIGH = 'MEDIA_RESOLUTION_ULTRA_HIGH',
 }
 
-/** How the model uses this image. */
-export enum ImageReferenceType {
-  /**
-   * Default value. No masked-editing role is assigned to the image.
-   */
-  REFERENCE_TYPE_UNSPECIFIED = 'REFERENCE_TYPE_UNSPECIFIED',
-  /**
-   * The image to edit; the mask is applied to it. At most one per turn. If no image is marked, the model selects the image to edit.
-   */
-  BASE_IMAGE = 'BASE_IMAGE',
-  /**
-   * A mask over the base image. White pixels mark the area to edit. Exactly one per masked edit; must match the base image's size.
-   */
-  MASK = 'MASK',
-}
-
 /** Resource scope. */
 export enum ResourceScope {
   /**
@@ -1462,59 +1512,6 @@ export enum FeatureSelectionPreference {
   PRIORITIZE_QUALITY = 'PRIORITIZE_QUALITY',
   BALANCED = 'BALANCED',
   PRIORITIZE_COST = 'PRIORITIZE_COST',
-}
-
-/** Background transparency mode for generated images. */
-export enum Background {
-  /**
-   * Default value. Treated as `AUTO`.
-   */
-  BACKGROUND_UNSPECIFIED = 'BACKGROUND_UNSPECIFIED',
-  /**
-   * The model automatically decides whether the background is transparent or opaque based on the prompt. Supported when the output MIME type is `image/png`, `image/jpeg`, or unset (when unset, transparent images are returned as `image/png` and opaque images as `image/jpeg`).
-   */
-  AUTO = 'AUTO',
-  /**
-   * Generates an image with a transparent background. Supported when the output MIME type is `image/png` or unset (unset returns `image/png`); fails with `INVALID_ARGUMENT` when the output MIME type is `image/jpeg`.
-   */
-  TRANSPARENT = 'TRANSPARENT',
-  /**
-   * Generates an image with an opaque background.
-   */
-  OPAQUE = 'OPAQUE',
-}
-
-/** Optional image task.
-
-If not set, the model decides what to do from the prompt and input images. */
-export enum ImageTask {
-  /**
-   * The model decides what to do from the prompt and input images.
-   */
-  TASK_UNSPECIFIED = 'TASK_UNSPECIFIED',
-  /**
-   * Upscales the input images to `image_size` without changing their content. Returns one image per input image, in input order.
-   */
-  UPSCALE = 'UPSCALE',
-  /**
-   * Generates an image as separate SVG layers.
-   */
-  SVG_LAYERING = 'SVG_LAYERING',
-}
-
-/** Request-level prefix caching mode.
-
-Omitting `cache_control` applies the project or platform default. This enum is
-not supported in Gemini platform. */
-export enum RequestCacheControlMode {
-  /**
-   * Unspecified caching mode. Set `mode` explicitly when `cache_control` is provided on the request.
-   */
-  MODE_UNSPECIFIED = 'MODE_UNSPECIFIED',
-  /**
-   * Disables all cache writes for this request while still allowing cached-read lookups.
-   */
-  OFF = 'OFF',
 }
 
 /** Enum representing the Gemini platform embedding API to use. */
@@ -3247,14 +3244,6 @@ export declare interface GenerationOutputConfig {
   outputUriPrefix?: string;
 }
 
-/** Request-level prefix caching controls.
-
-This data type is not supported in Gemini platform. */
-export declare interface RequestCacheControl {
-  /** Required. Request-level prefix caching mode. Omitting `cache_control` applies the project or platform default. */
-  mode?: RequestCacheControlMode;
-}
-
 /** The configuration for automated routing. When automated routing is specified, the routing will be determined by the pretrained routing model and customer provided model routing preference. This data type is not supported in Gemini API. */
 export declare interface GenerationConfigRoutingConfigAutoRoutingMode {
   /** The model routing preference. */
@@ -3362,6 +3351,12 @@ export declare interface ModelArmorConfig {
   promptTemplateName?: string;
   /** Optional. The resource name of the Model Armor template to use for response screening. A Model Armor template is a set of customized filters and thresholds that define how Model Armor screens content. If specified, Model Armor will use this template to check the model's response for safety and security risks before it is returned to the user. The name must be in the format `projects/{project}/locations/{location}/templates/{template}`. */
   responseTemplateName?: string;
+}
+
+/** Request-level prefix caching controls. This data type is not supported in Gemini platform. */
+export declare interface RequestCacheControl {
+  /** Required. Request-level prefix caching mode. Omitting `cache_control` applies the project or platform default. */
+  mode?: RequestCacheControlMode;
 }
 
 /** Optional model configuration parameters.
