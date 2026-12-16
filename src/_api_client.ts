@@ -376,6 +376,30 @@ function computeBackoffDelayMs(
   return Math.min(Math.round(rawDelay), maxTimeout);
 }
 
+/**
+ * Computes the retry wait for a server-requested delay (`RetryInfo.retryDelay`
+ * or `Retry-After`), applying bounded positive jitter when jitter is enabled
+ * to avoid thundering herds while strictly respecting `maxTimeout`.
+ */
+function computeServerRetryDelayMs(
+  serverRetryDelayMs: number,
+  maxTimeout: number,
+  serverJitterMs: number,
+): number {
+  if (serverRetryDelayMs >= maxTimeout) {
+    return maxTimeout;
+  }
+  if (serverRetryDelayMs <= 0 || serverJitterMs <= 0) {
+    return serverRetryDelayMs;
+  }
+  const maxJitterMs = Math.min(
+    serverRetryDelayMs,
+    serverJitterMs,
+    maxTimeout - serverRetryDelayMs,
+  );
+  return serverRetryDelayMs + Math.round(Math.random() * maxJitterMs);
+}
+
 function sleepWithAbort(ms: number, abortSignal?: AbortSignal): Promise<void> {
   if (ms <= 0) {
     return Promise.resolve();
@@ -1118,29 +1142,33 @@ export class ApiClient {
     const attempts = Number.isFinite(rawAttempts)
       ? Math.max(1, Math.floor(rawAttempts))
       : DEFAULT_RETRY_ATTEMPTS;
-    const rawMinTimeout = Math.max(
-      0,
-      Math.round(
-        (retryOptions.initialDelay ?? DEFAULT_RETRY_INITIAL_DELAY) * 1000,
-      ),
-    );
-    const rawMaxTimeout = Math.max(
-      0,
-      Math.round((retryOptions.maxDelay ?? DEFAULT_RETRY_MAX_DELAY) * 1000),
-    );
-    const maxTimeout =
+    const rawInitialDelay =
+      retryOptions.initialDelay !== undefined &&
+      Number.isFinite(retryOptions.initialDelay)
+        ? retryOptions.initialDelay
+        : DEFAULT_RETRY_INITIAL_DELAY;
+    const rawMaxDelay =
       retryOptions.maxDelay !== undefined &&
-      retryOptions.initialDelay === undefined
-        ? rawMaxTimeout
-        : Math.max(rawMinTimeout, rawMaxTimeout);
-    const minTimeout = Math.min(rawMinTimeout, maxTimeout);
+      Number.isFinite(retryOptions.maxDelay)
+        ? retryOptions.maxDelay
+        : DEFAULT_RETRY_MAX_DELAY;
+    const maxTimeout = Math.max(0, Math.round(rawMaxDelay * 1000));
+    const minTimeout = Math.min(
+      Math.max(0, Math.round(rawInitialDelay * 1000)),
+      maxTimeout,
+    );
     const factor =
       retryOptions.expBase !== undefined &&
       Number.isFinite(retryOptions.expBase) &&
       retryOptions.expBase >= 0
         ? retryOptions.expBase
         : DEFAULT_RETRY_EXP_BASE;
-    const randomize = (retryOptions.jitter ?? DEFAULT_RETRY_JITTER) > 0;
+    const rawJitter =
+      retryOptions.jitter !== undefined && Number.isFinite(retryOptions.jitter)
+        ? retryOptions.jitter
+        : DEFAULT_RETRY_JITTER;
+    const randomize = rawJitter > 0;
+    const serverJitterMs = rawJitter > 0 ? rawJitter * 1000 : 0;
 
     for (let attemptIndex = 0; attemptIndex < attempts; attemptIndex++) {
       // A fresh signal per attempt, so that `timeout` bounds this attempt
@@ -1218,7 +1246,11 @@ export class ApiClient {
         randomize,
       );
       if (serverRetryDelayMs !== undefined) {
-        const cappedServerDelayMs = Math.min(serverRetryDelayMs, maxTimeout);
+        const cappedServerDelayMs = computeServerRetryDelayMs(
+          serverRetryDelayMs,
+          maxTimeout,
+          serverJitterMs,
+        );
         delayMs = Math.max(delayMs, cappedServerDelayMs);
       }
       await _retrySleep.sleep(delayMs, abortSignal);

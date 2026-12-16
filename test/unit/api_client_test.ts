@@ -1683,7 +1683,135 @@ describe('ApiClient', () => {
 
       expect(caught?.name).toEqual('ApiError');
       expect(caught?.status).toEqual(429);
-      expect(delays).toEqual([30000, 30000]);
+      expect(delays.length).toBe(2);
+      for (const delay of delays) {
+        expect(delay).toBeGreaterThanOrEqual(30000);
+        expect(delay).toBeLessThanOrEqual(31000);
+      }
+    });
+
+    it('should treat maxDelay as a hard upper bound even when initialDelay exceeds maxDelay', async () => {
+      const delays: number[] = [];
+      spyOn(_retrySleep, 'sleep').and.callFake(async (ms: number) => {
+        delays.push(ms);
+      });
+
+      let call = 0;
+      const client = new ApiClient({
+        auth: new FakeAuth('test-api-key'),
+        apiKey: 'test-api-key',
+        httpOptions: {
+          retryOptions: {
+            attempts: 3,
+            initialDelay: 2,
+            maxDelay: 0.5,
+            jitter: 0,
+          },
+          fetch: async () => {
+            call++;
+            if (call === 1) {
+              return new Response(
+                JSON.stringify({
+                  error: {code: 500, message: 'Internal Server Error'},
+                }),
+                fetch500Options,
+              );
+            }
+            if (call === 2) {
+              return new Response(
+                JSON.stringify({
+                  error: {
+                    code: 429,
+                    details: [
+                      {
+                        '@type': 'type.googleapis.com/google.rpc.RetryInfo',
+                        retryDelay: '30s',
+                      },
+                    ],
+                  },
+                }),
+                {status: 429, headers: {'content-type': 'application/json'}},
+              );
+            }
+            return new Response(JSON.stringify({ok: true}), fetchOkOptions);
+          },
+        },
+        uploader: new CrossUploader(),
+        downloader: new CrossDownloader(),
+      });
+
+      await client.request({path: 'test-path', httpMethod: 'POST'});
+      expect(call).toBe(3);
+      expect(delays).toEqual([500, 500]);
+    });
+
+    it('should apply positive jitter above server retryDelay while respecting maxDelay', async () => {
+      const delays: number[] = [];
+      spyOn(_retrySleep, 'sleep').and.callFake(async (ms: number) => {
+        delays.push(ms);
+      });
+      spyOn(Math, 'random').and.returnValue(0.5);
+
+      const make429 = (retryDelay: string) =>
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 429,
+              status: 'RESOURCE_EXHAUSTED',
+              details: [
+                {
+                  '@type': 'type.googleapis.com/google.rpc.RetryInfo',
+                  retryDelay,
+                },
+              ],
+            },
+          }),
+          {status: 429, headers: {'content-type': 'application/json'}},
+        );
+
+      const runCase = async (
+        retryOptions: types.HttpRetryOptions,
+        retryDelay: string,
+      ) => {
+        delays.length = 0;
+        let call = 0;
+        const client = new ApiClient({
+          auth: new FakeAuth('test-api-key'),
+          apiKey: 'test-api-key',
+          httpOptions: {
+            retryOptions,
+            fetch: async () => {
+              call++;
+              return call === 1
+                ? make429(retryDelay)
+                : new Response(JSON.stringify({ok: true}), fetchOkOptions);
+            },
+          },
+          uploader: new CrossUploader(),
+          downloader: new CrossDownloader(),
+        });
+        await client.request({path: 'test-path', httpMethod: 'POST'});
+        return [...delays];
+      };
+
+      // Default jitter (1s) adds 0.5 * 1000ms = 500ms above 30s minimum.
+      expect(await runCase({attempts: 2}, '30s')).toEqual([30500]);
+      // Custom jitter (2s) adds 0.5 * 2000ms = 1000ms above 30s minimum.
+      expect(await runCase({attempts: 2, jitter: 2}, '30s')).toEqual([31000]);
+      // Jitter is bounded by remaining headroom below maxDelay (400ms * 0.5 = 200ms).
+      expect(
+        await runCase({attempts: 2, maxDelay: 30.4, jitter: 1}, '30s'),
+      ).toEqual([30200]);
+      // Server delay equal to maxDelay stays strictly capped at maxDelay.
+      expect(
+        await runCase({attempts: 2, maxDelay: 30, jitter: 1}, '30s'),
+      ).toEqual([30000]);
+      // Setting jitter: 0 disables jitter on server retry delays.
+      expect(await runCase({attempts: 2, jitter: 0}, '30s')).toEqual([30000]);
+      // Sub-second server hint jitter stays bounded by the hint itself.
+      expect(
+        await runCase({attempts: 2, initialDelay: 0, jitter: 1}, '0.0001s'),
+      ).toEqual([2]);
     });
 
     it('should respect RetryInfo in array error payloads on streaming requests', async () => {
