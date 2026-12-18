@@ -656,23 +656,20 @@ export function tFileName(
 ): string | undefined {
   let name: string | undefined;
 
-  if (_isFile(fromName)) {
+  if (typeof fromName === 'string') {
+    name = fromName;
+  } else if (_isFile(fromName) && (fromName as types.File).name !== undefined) {
     name = (fromName as types.File).name;
-  }
-  if (isVideo(fromName)) {
+  } else if (isVideo(fromName)) {
     name = (fromName as types.Video).uri;
     if (name === undefined) {
       return undefined;
     }
-  }
-  if (isGeneratedVideo(fromName)) {
+  } else if (isGeneratedVideo(fromName)) {
     name = (fromName as types.GeneratedVideo).video?.uri;
     if (name === undefined) {
       return undefined;
     }
-  }
-  if (typeof fromName === 'string') {
-    name = fromName;
   }
 
   if (name === undefined) {
@@ -681,8 +678,8 @@ export function tFileName(
 
   if (name.startsWith('https://')) {
     const suffix = name.split('files/')[1];
-    const match = suffix.match(/[a-z0-9]+/);
-    if (match === null) {
+    const match = suffix?.match(/[a-zA-Z0-9_-]+/);
+    if (!match) {
       throw new Error(`Could not extract file name from URI ${name}`);
     }
     name = match[0];
