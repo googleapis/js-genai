@@ -2,6 +2,14 @@
 
 
 
+## [3.12.0](https://github.com/googleapis/js-genai/compare/v3.11.1...v3.12.0) (2026-12-18)
+
+
+### Features
+
+* **interactions:** update sdk model enum ([a2f143d](https://github.com/googleapis/js-genai/commit/a2f143d837634d2aaff9ac083cd20bc3014411fe))
+* **interactions:** update sdk model enum ([0013d25](https://github.com/googleapis/js-genai/commit/0013d25f5156d0f7f0dc178f1e978687174ae469))
+
 ## [3.11.1](https://github.com/googleapis/js-genai/compare/v3.11.0...v3.11.1) (2026-12-16)
 
 
