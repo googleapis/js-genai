@@ -1924,6 +1924,60 @@ describe('ApiClient', () => {
         commonKey: 'requestCommon', // request commonKey overwrites client commonKey
       });
     });
+
+    it('should not attach extraBody to GET requests', async () => {
+      const client = new ApiClient({
+        auth: new FakeAuth('test-api-key'),
+        apiKey: 'test-api-key',
+        httpOptions: {
+          extraBody: {labels: {team: 'search'}},
+        },
+        uploader: new CrossUploader(),
+        downloader: new CrossDownloader(),
+      });
+      const fetchSpy = spyOn(global, 'fetch').and.callFake(
+        async () => new Response(JSON.stringify({}), fetchOkOptions),
+      );
+
+      await client.request({
+        path: 'models/gemini-2.5-flash',
+        body: '',
+        httpMethod: 'GET',
+      });
+      await client.request({
+        path: 'files',
+        body: '{}',
+        httpMethod: 'GET',
+      });
+
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+      expect(fetchSpy.calls.argsFor(0)[1]?.body).toBeUndefined();
+      expect(fetchSpy.calls.argsFor(1)[1]?.body).toBeUndefined();
+    });
+
+    it('should not merge extraBody into DELETE requests', async () => {
+      const client = new ApiClient({
+        auth: new FakeAuth('test-api-key'),
+        apiKey: 'test-api-key',
+        httpOptions: {
+          extraBody: {labels: {team: 'search'}},
+        },
+        uploader: new CrossUploader(),
+        downloader: new CrossDownloader(),
+      });
+      const fetchSpy = spyOn(global, 'fetch').and.returnValue(
+        Promise.resolve(new Response(JSON.stringify({}), fetchOkOptions)),
+      );
+
+      await client.request({
+        path: 'files/abc',
+        body: '',
+        httpMethod: 'DELETE',
+      });
+
+      const fetchArgs = fetchSpy.calls.first().args;
+      expect(fetchArgs[1]?.body).toBe('');
+    });
     it('should disable undici header/body timeouts when no timeout is provided for request', async () => {
       const client = new ApiClient({
         auth: new FakeAuth('test-api-key'),
