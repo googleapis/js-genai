@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import pRetry from 'p-retry';
 import {GOOGLE_AI_API_DEFAULT_VERSION} from './_api_default_version.js';
 import {Auth} from './_auth.js';
 import {Downloader} from './_downloader.js';
@@ -188,6 +187,252 @@ const DEFAULT_RETRY_HTTP_STATUS_CODES = [
   529, // Overloaded
 ];
 // LINT.ThenChange(//depot/google3/third_party/py/google/genai/_api_client.py)
+
+const RETRY_INFO_TYPE_URL = 'type.googleapis.com/google.rpc.RetryInfo';
+
+// Network TypeError messages treated as transient across browsers and Node.js.
+const NETWORK_ERROR_MESSAGES = new Set<string>([
+  'Failed to fetch', // Chrome
+  'NetworkError when attempting to fetch resource.', // Firefox
+  'The Internet connection appears to be offline.', // Safari
+  'Network request failed', // cross-fetch
+  'fetch failed', // Node.js undici
+]);
+
+function isRetryableThrownError(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+  if (error instanceof TypeError) {
+    return NETWORK_ERROR_MESSAGES.has(error.message);
+  }
+  return true;
+}
+
+function parseNonNegativeSecondsToMs(
+  wholeSecondsStr: string,
+  fractionalStr?: string,
+): number | undefined {
+  const wholeSeconds = Number(wholeSecondsStr);
+  if (!Number.isFinite(wholeSeconds) || wholeSeconds < 0) {
+    return undefined;
+  }
+  const frac = fractionalStr ?? '';
+  const msPart = Number(frac.slice(0, 3).padEnd(3, '0'));
+  const hasSubMs = /[1-9]/.test(frac.slice(3));
+  const totalMs = wholeSeconds * 1000 + msPart + (hasSubMs ? 1 : 0);
+  return Number.isFinite(totalMs) ? totalMs : undefined;
+}
+
+/**
+ * Parses a Protobuf Duration value (JSON string like `"30s"` or `"1.5s"`, or
+ * `{seconds, nanos}` object) into milliseconds.
+ */
+function parseProtobufDurationMs(value: unknown): number | undefined {
+  if (typeof value === 'string') {
+    const match = /^(\d+)(?:\.(\d+))?s$/.exec(value.trim());
+    if (!match) {
+      return undefined;
+    }
+    return parseNonNegativeSecondsToMs(match[1], match[2]);
+  }
+  if (value && typeof value === 'object') {
+    const duration = value as {seconds?: unknown; nanos?: unknown};
+    if (duration.seconds === undefined && duration.nanos === undefined) {
+      return undefined;
+    }
+    let seconds = 0;
+    if (duration.seconds !== undefined) {
+      if (typeof duration.seconds === 'number') {
+        seconds = duration.seconds;
+      } else if (
+        typeof duration.seconds === 'string' &&
+        /^\d+$/.test(duration.seconds.trim())
+      ) {
+        seconds = Number(duration.seconds.trim());
+      } else {
+        return undefined;
+      }
+    }
+    let nanos = 0;
+    if (duration.nanos !== undefined) {
+      if (typeof duration.nanos === 'number') {
+        nanos = duration.nanos;
+      } else {
+        return undefined;
+      }
+    }
+    if (
+      !Number.isFinite(seconds) ||
+      seconds < 0 ||
+      !Number.isFinite(nanos) ||
+      nanos < 0 ||
+      nanos >= 1_000_000_000
+    ) {
+      return undefined;
+    }
+    const totalMs = Math.ceil(seconds * 1000 + nanos / 1_000_000);
+    return Number.isFinite(totalMs) ? totalMs : undefined;
+  }
+  return undefined;
+}
+
+/**
+ * Extracts a retry delay in milliseconds from a `google.rpc.RetryInfo` entry
+ * in a Google API JSON error payload, if present.
+ */
+function parseRetryInfoDelayMs(errorBody: unknown): number | undefined {
+  const root = Array.isArray(errorBody) ? errorBody[0] : errorBody;
+  if (!root || typeof root !== 'object') {
+    return undefined;
+  }
+  const errorObj = (root as {error?: unknown}).error;
+  if (!errorObj || typeof errorObj !== 'object') {
+    return undefined;
+  }
+  const details = (errorObj as {details?: unknown}).details;
+  if (!Array.isArray(details)) {
+    return undefined;
+  }
+  let maxDelayMs: number | undefined;
+  for (const detail of details) {
+    if (!detail || typeof detail !== 'object') {
+      continue;
+    }
+    const record = detail as Record<string, unknown>;
+    if (record['@type'] !== RETRY_INFO_TYPE_URL) {
+      continue;
+    }
+    const delayMs = parseProtobufDurationMs(record['retryDelay']);
+    if (delayMs !== undefined) {
+      maxDelayMs =
+        maxDelayMs === undefined ? delayMs : Math.max(maxDelayMs, delayMs);
+    }
+  }
+  return maxDelayMs;
+}
+
+/**
+ * Extracts a retry delay in milliseconds from an HTTP `Retry-After` header
+ * (supporting both RFC 9110 delay-seconds and HTTP-date formats).
+ */
+function parseRetryAfterHeaderMs(
+  headers: Headers | undefined,
+): number | undefined {
+  const rawValue = headers?.get('retry-after');
+  if (!rawValue) {
+    return undefined;
+  }
+  const trimmed = rawValue.trim();
+  if (trimmed === '') {
+    return undefined;
+  }
+  const secondsMatch = /^(\d+)(?:\.(\d+))?$/.exec(trimmed);
+  if (secondsMatch) {
+    return parseNonNegativeSecondsToMs(secondsMatch[1], secondsMatch[2]);
+  }
+  // Reject negative numbers before falling through to Date.parse.
+  if (/^-\d+(?:\.\d+)?$/.test(trimmed)) {
+    return undefined;
+  }
+  const dateMs = Date.parse(trimmed);
+  if (!Number.isNaN(dateMs)) {
+    const deltaMs = dateMs - Date.now();
+    return deltaMs > 0 ? Math.ceil(deltaMs) : 0;
+  }
+  return undefined;
+}
+
+/**
+ * Extracts the server-requested retry delay in milliseconds from
+ * `google.rpc.RetryInfo` in the error body and/or the HTTP `Retry-After`
+ * header. When both are present, returns the larger delay so retries do not
+ * fire before either requested window has elapsed.
+ */
+function extractServerRetryDelayMs(
+  response: Response,
+  errorBody: unknown,
+): number | undefined {
+  const retryInfoMs = parseRetryInfoDelayMs(errorBody);
+  const retryAfterMs = parseRetryAfterHeaderMs(response.headers);
+  if (retryInfoMs !== undefined && retryAfterMs !== undefined) {
+    return Math.max(retryInfoMs, retryAfterMs);
+  }
+  return retryInfoMs ?? retryAfterMs;
+}
+
+function computeBackoffDelayMs(
+  retryIndex: number,
+  minTimeout: number,
+  maxTimeout: number,
+  factor: number,
+  randomize: boolean,
+): number {
+  const random = randomize ? Math.random() + 1 : 1;
+  const rawDelay = random * minTimeout * Math.pow(factor, retryIndex);
+  if (!Number.isFinite(rawDelay)) {
+    return maxTimeout;
+  }
+  return Math.min(Math.round(rawDelay), maxTimeout);
+}
+
+/**
+ * Computes the retry wait for a server-requested delay (`RetryInfo.retryDelay`
+ * or `Retry-After`), applying bounded positive jitter when jitter is enabled
+ * to avoid thundering herds while strictly respecting `maxTimeout`.
+ */
+function computeServerRetryDelayMs(
+  serverRetryDelayMs: number,
+  maxTimeout: number,
+  serverJitterMs: number,
+): number {
+  if (serverRetryDelayMs >= maxTimeout) {
+    return maxTimeout;
+  }
+  if (serverRetryDelayMs <= 0 || serverJitterMs <= 0) {
+    return serverRetryDelayMs;
+  }
+  const maxJitterMs = Math.min(
+    serverRetryDelayMs,
+    serverJitterMs,
+    maxTimeout - serverRetryDelayMs,
+  );
+  return serverRetryDelayMs + Math.round(Math.random() * maxJitterMs);
+}
+
+function sleepWithAbort(ms: number, abortSignal?: AbortSignal): Promise<void> {
+  if (ms <= 0) {
+    return Promise.resolve();
+  }
+  return new Promise<void>((resolve, reject) => {
+    if (abortSignal?.aborted) {
+      reject(
+        abortSignal.reason instanceof Error
+          ? abortSignal.reason
+          : new Error('The operation was aborted.'),
+      );
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(
+        abortSignal?.reason instanceof Error
+          ? abortSignal.reason
+          : new Error('The operation was aborted.'),
+      );
+    };
+    const timer = setTimeout(() => {
+      abortSignal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    abortSignal?.addEventListener('abort', onAbort, {once: true});
+  });
+}
+
+/** @internal Exposed for deterministic unit testing of retry delays. */
+export const _retrySleep = {
+  sleep: sleepWithAbort,
+};
 
 /**
  * Options for initializing the ApiClient. The ApiClient uses the parameters
@@ -874,9 +1119,58 @@ export class ApiClient {
     fetchFn?: types.Fetch,
   ): Promise<Response> {
     const fetchFunc = fetchFn ?? fetch;
+
+    if (!retryOptions) {
+      const attempt = createAttemptSignal(timeout, abortSignal);
+      try {
+        // The attempt is deliberately not disposed on return: ownership of the
+        // response passes to the caller, and the timeout must stay armed while
+        // the body is consumed.
+        return await fetchFunc(url, {
+          ...requestInit,
+          signal: attempt.signal,
+        });
+      } catch (e) {
+        attempt.dispose();
+        throw e;
+      }
+    }
+
     const retryableStatusCodes =
-      retryOptions?.httpStatusCodes ?? DEFAULT_RETRY_HTTP_STATUS_CODES;
-    const runFetch = async () => {
+      retryOptions.httpStatusCodes ?? DEFAULT_RETRY_HTTP_STATUS_CODES;
+    const rawAttempts = retryOptions.attempts ?? DEFAULT_RETRY_ATTEMPTS;
+    const attempts = Number.isFinite(rawAttempts)
+      ? Math.max(1, Math.floor(rawAttempts))
+      : DEFAULT_RETRY_ATTEMPTS;
+    const rawInitialDelay =
+      retryOptions.initialDelay !== undefined &&
+      Number.isFinite(retryOptions.initialDelay)
+        ? retryOptions.initialDelay
+        : DEFAULT_RETRY_INITIAL_DELAY;
+    const rawMaxDelay =
+      retryOptions.maxDelay !== undefined &&
+      Number.isFinite(retryOptions.maxDelay)
+        ? retryOptions.maxDelay
+        : DEFAULT_RETRY_MAX_DELAY;
+    const maxTimeout = Math.max(0, Math.round(rawMaxDelay * 1000));
+    const minTimeout = Math.min(
+      Math.max(0, Math.round(rawInitialDelay * 1000)),
+      maxTimeout,
+    );
+    const factor =
+      retryOptions.expBase !== undefined &&
+      Number.isFinite(retryOptions.expBase) &&
+      retryOptions.expBase >= 0
+        ? retryOptions.expBase
+        : DEFAULT_RETRY_EXP_BASE;
+    const rawJitter =
+      retryOptions.jitter !== undefined && Number.isFinite(retryOptions.jitter)
+        ? retryOptions.jitter
+        : DEFAULT_RETRY_JITTER;
+    const randomize = rawJitter > 0;
+    const serverJitterMs = rawJitter > 0 ? rawJitter * 1000 : 0;
+
+    for (let attemptIndex = 0; attemptIndex < attempts; attemptIndex++) {
       // A fresh signal per attempt, so that `timeout` bounds this attempt
       // rather than the whole retry sequence.
       const attempt = createAttemptSignal(timeout, abortSignal);
@@ -888,14 +1182,25 @@ export class ApiClient {
         });
       } catch (e) {
         attempt.dispose();
-        throw e;
+        if (
+          attemptIndex >= attempts - 1 ||
+          abortSignal?.aborted ||
+          !isRetryableThrownError(e)
+        ) {
+          throw e;
+        }
+        const delayMs = computeBackoffDelayMs(
+          attemptIndex,
+          minTimeout,
+          maxTimeout,
+          factor,
+          randomize,
+        );
+        await _retrySleep.sleep(delayMs, abortSignal);
+        continue;
       }
 
-      if (
-        !retryOptions ||
-        response.ok ||
-        !retryableStatusCodes.includes(response.status)
-      ) {
+      if (response.ok || !retryableStatusCodes.includes(response.status)) {
         // Either a success, or a failure that must not be retried.
         //
         // The attempt is deliberately not disposed: ownership of the response
@@ -906,46 +1211,53 @@ export class ApiClient {
 
       // Retryable failure, and this response is about to be discarded, so the
       // attempt's timeout is no longer needed.
+      let retryError: Error;
+      let serverRetryDelayMs: number | undefined;
       try {
-        // Throw the typed `ApiError` so that callers can still rely on
-        // `error.status` once the retries are exhausted.
-        await throwErrorIfNotOK(response);
+        // Build the typed `ApiError` so that callers can still rely on
+        // `error.status` once the retries are exhausted, and extract any
+        // server-requested retry delay from RetryInfo or Retry-After.
+        const built = await buildErrorFromResponse(response);
+        retryError = built.error;
+        serverRetryDelayMs = extractServerRetryDelayMs(
+          response,
+          built.errorBody,
+        );
+      } catch (e) {
+        serverRetryDelayMs = parseRetryAfterHeaderMs(response.headers);
+        if (e instanceof Error) {
+          retryError = e;
+        } else {
+          throw e;
+        }
       } finally {
         attempt.dispose();
       }
-      // Unreachable: throwErrorIfNotOK always throws for a non-ok response.
-      return response;
-    };
 
-    if (!retryOptions) {
-      return runFetch();
+      if (attemptIndex >= attempts - 1 || abortSignal?.aborted) {
+        throw retryError;
+      }
+
+      let delayMs = computeBackoffDelayMs(
+        attemptIndex,
+        minTimeout,
+        maxTimeout,
+        factor,
+        randomize,
+      );
+      if (serverRetryDelayMs !== undefined) {
+        const cappedServerDelayMs = computeServerRetryDelayMs(
+          serverRetryDelayMs,
+          maxTimeout,
+          serverJitterMs,
+        );
+        delayMs = Math.max(delayMs, cappedServerDelayMs);
+      }
+      await _retrySleep.sleep(delayMs, abortSignal);
     }
 
-    // `attempts` counts the initial call, so p-retry gets one less.
-    const attempts = Math.max(
-      1,
-      retryOptions.attempts ?? DEFAULT_RETRY_ATTEMPTS,
-    );
-    const minTimeout = Math.round(
-      (retryOptions.initialDelay ?? DEFAULT_RETRY_INITIAL_DELAY) * 1000,
-    );
-
-    const maxTimeout = Math.max(
-      minTimeout,
-      Math.round((retryOptions.maxDelay ?? DEFAULT_RETRY_MAX_DELAY) * 1000),
-    );
-    return pRetry(runFetch, {
-      retries: attempts - 1,
-      factor: retryOptions.expBase ?? DEFAULT_RETRY_EXP_BASE,
-      minTimeout,
-      maxTimeout,
-      randomize: (retryOptions.jitter ?? DEFAULT_RETRY_JITTER) > 0,
-      onFailedAttempt: (info: unknown) => {
-        if (abortSignal?.aborted) {
-          throw (info as {error?: Error}).error ?? (info as Error);
-        }
-      },
-    });
+    // Unreachable: the loop runs at least once and either returns or throws.
+    throw new Error('Retry attempts exhausted.');
   }
 
   getDefaultHeaders(): Record<string, string> {
@@ -1176,33 +1488,45 @@ function throwIfStreamErrorChunk(chunkString: string) {
   }
 }
 
+async function buildErrorFromResponse(
+  response: Response,
+): Promise<{error: Error; errorBody: unknown}> {
+  const status: number = response.status;
+  let errorBody: unknown;
+  if (response.headers?.get('content-type')?.includes('application/json')) {
+    errorBody = await response.json();
+  } else {
+    errorBody = {
+      error: {
+        message: await response.text(),
+        code: response.status,
+        status: response.statusText,
+      },
+    };
+  }
+  const errorMessage = JSON.stringify(errorBody);
+  if (status >= 400 && status < 600) {
+    return {
+      error: new ApiError({
+        message: errorMessage,
+        status: status,
+      }),
+      errorBody,
+    };
+  }
+  return {
+    error: new Error(errorMessage),
+    errorBody,
+  };
+}
+
 async function throwErrorIfNotOK(response: Response | undefined) {
   if (response === undefined) {
     throw new Error('response is undefined');
   }
   if (!response.ok) {
-    const status: number = response.status;
-    let errorBody: Record<string, unknown>;
-    if (response.headers.get('content-type')?.includes('application/json')) {
-      errorBody = await response.json();
-    } else {
-      errorBody = {
-        error: {
-          message: await response.text(),
-          code: response.status,
-          status: response.statusText,
-        },
-      };
-    }
-    const errorMessage = JSON.stringify(errorBody);
-    if (status >= 400 && status < 600) {
-      const apiError = new ApiError({
-        message: errorMessage,
-        status: status,
-      });
-      throw apiError;
-    }
-    throw new Error(errorMessage);
+    const {error} = await buildErrorFromResponse(response);
+    throw error;
   }
 }
 
