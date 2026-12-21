@@ -39,6 +39,7 @@ import {
   InteractionWebRTCConnection,
   InteractionWebSocketConnection,
 } from '../../src/gaos/google-genai.js';
+import type {Interactions} from '../../src/index.js';
 import * as PublicIndex from '../../src/index.js';
 import {BrowserWebSocketFactory} from '../../src/web/_browser_websocket.js';
 import * as WebIndex from '../../src/web/index.js';
@@ -3261,6 +3262,228 @@ describe('Live Interactions typing and exports', () => {
       return [wsConn, rtcConn, rtcCustomConn, transport];
     };
     expect(typeof checkTypes).toBe('function');
+  });
+});
+
+describe('Live Interactions public models and events', () => {
+  it('sends interaction.create with a live generation_config', async () => {
+    const standbyConfig: Interactions.StandbyConfig = {
+      idle_timeout_seconds: 15,
+    };
+    const endSensitivity: NonNullable<
+      Interactions.AudioConfig['end_of_speech_sensitivity']
+    > = 'low';
+    const sensitivity: NonNullable<
+      Interactions.AudioConfig['start_of_speech_sensitivity']
+    > = 'high';
+    const vadMode: NonNullable<Interactions.AudioConfig['vad_mode']> = 'manual';
+    const audioConfig: Interactions.AudioConfig = {
+      end_of_speech_sensitivity: endSensitivity,
+      prefix_padding_ms: 100,
+      silence_duration_ms: 300,
+      standby_config: standbyConfig,
+      start_of_speech_sensitivity: sensitivity,
+      vad_mode: vadMode,
+    };
+    const proactivityConfig: Interactions.ProactivityConfig = {
+      proactive_audio: true,
+      proactive_video: false,
+    };
+    const inputMode: Interactions.InputMode = 'silent';
+    const createEvent: Interactions.CreateInteractionEvent = {
+      event_type: 'interaction.create',
+      model: 'gemini-3.8-live',
+      input: 'Seed history',
+      input_mode: inputMode,
+      generation_config: {
+        audio_config: audioConfig,
+        proactivity_config: proactivityConfig,
+        thinking_level: 'low',
+      },
+    };
+    const factory = new FakeWebSocketFactory();
+    const connection = await connectWebSocketInteraction(
+      parentClient(),
+      factory,
+      'interaction-1',
+    );
+
+    await connection.send(createEvent);
+
+    expect(JSON.parse(factory.socket!.sent[1])).toEqual({
+      event_type: 'interaction.create',
+      model: 'gemini-3.8-live',
+      input: 'Seed history',
+      input_mode: 'silent',
+      generation_config: {
+        audio_config: {
+          end_of_speech_sensitivity: 'low',
+          prefix_padding_ms: 100,
+          silence_duration_ms: 300,
+          standby_config: {idle_timeout_seconds: 15},
+          start_of_speech_sensitivity: 'high',
+          vad_mode: 'manual',
+        },
+        proactivity_config: {proactive_audio: true, proactive_video: false},
+        thinking_level: 'low',
+      },
+    });
+    connection.detach();
+  });
+
+  it('sends interaction.update with empty and non-empty tools lists', async () => {
+    const tools: Interactions.Tool[] = [
+      {
+        type: 'function',
+        name: 'lookup_weather',
+        description: 'Looks up the weather.',
+        parameters: {
+          type: 'object',
+          properties: {city: {type: 'string'}},
+        },
+      },
+      {type: 'function', name: 'end_call'},
+    ];
+    const clearTools: Interactions.InteractionConfigUpdate = {
+      event_type: 'interaction.update',
+      tools: [],
+    };
+    const replaceTools: Interactions.InteractionConfigUpdate = {
+      event_type: 'interaction.update',
+      tools,
+    };
+    const factory = new FakeWebSocketFactory();
+    const connection = await connectWebSocketInteraction(
+      parentClient(),
+      factory,
+      'interaction-1',
+    );
+
+    await connection.send(clearTools);
+    await connection.send(replaceTools);
+
+    const sent = factory.socket!.sent.slice(1);
+    const frames = sent.map(
+      (frame) => JSON.parse(frame) as Interactions.InteractionConfigUpdate,
+    );
+    expect(frames).toEqual([clearTools, replaceTools]);
+    expect(frames[0].tools).toEqual([]);
+    expect(frames[1].tools).toEqual(tools);
+    connection.detach();
+  });
+
+  it('receives typed live stream, transcript, media, reconnection, and usage events', async () => {
+    const serverEvents: Interactions.ServerEvent[] = [
+      {
+        event_type: 'output.audio.start',
+        stream_id: 'out_0',
+        mime_type: 'audio/pcm;rate=24000',
+      },
+      {event_type: 'output.audio.append', stream_id: 'out_0', data: 'AAA='},
+      {event_type: 'output.audio.stop', stream_id: 'out_0'},
+      {
+        event_type: 'output.transcript.start',
+        transcript_id: 'tr_0',
+        stream_id: 'mic',
+        source: 'user',
+      },
+      {
+        event_type: 'output.transcript.delta',
+        transcript_id: 'tr_0',
+        text: 'whether',
+        transcription_type: 'interim',
+      },
+      {event_type: 'output.transcript.stop', transcript_id: 'tr_0'},
+      {
+        event_type: 'function_call',
+        call_id: 'call_1',
+        name: 'lookup_weather',
+        arguments: {city: 'London'},
+      },
+      {event_type: 'output.interrupted'},
+      {event_type: 'media.standby', reason: 'idle_timeout'},
+      {event_type: 'media.active', reason: 'speech_detected'},
+      {event_type: 'interaction.requires_reconnection'},
+    ];
+    const factory = new FakeWebSocketFactory();
+    const connection = await connectWebSocketInteraction(
+      parentClient(),
+      factory,
+      'interaction-1',
+    );
+    factory.socket!.serverEvent({events: serverEvents});
+
+    const received: Interactions.ServerEvent[] = [];
+    for await (const event of connection.receive()) {
+      received.push(event as Interactions.ServerEvent);
+      if (event.event_type === 'interaction.requires_reconnection') {
+        break;
+      }
+    }
+
+    expect(received).toEqual(serverEvents);
+    const transcriptDelta = received[4];
+    if (transcriptDelta.event_type === 'output.transcript.delta') {
+      expect(transcriptDelta.transcription_type).toBe('interim');
+    } else {
+      fail(`unexpected event ${transcriptDelta.event_type}`);
+    }
+    const finalUsage: Interactions.Usage = {
+      total_tokens: 42,
+      total_audio_seconds: 3,
+      total_audio_video_seconds: 0,
+      total_standby_seconds: 7,
+    };
+    expect(finalUsage.total_audio_video_seconds).toBe(0);
+    expect(finalUsage.total_standby_seconds).toBe(7);
+    connection.detach();
+  });
+
+  it('preserves unknown open-enum values on live server events', async () => {
+    const serverEvents: Interactions.ServerEvent[] = [
+      {
+        event_type: 'output.transcript.start',
+        transcript_id: 'tr_0',
+        source: 'narrator',
+      },
+      {
+        event_type: 'output.transcript.delta',
+        transcript_id: 'tr_0',
+        text: 'draft',
+        transcription_type: 'speculative',
+      },
+      {event_type: 'media.standby', reason: 'future_reason'},
+      {event_type: 'media.active', reason: 'future_reason'},
+      {event_type: 'interaction.completed'},
+    ];
+    const factory = new FakeWebSocketFactory();
+    const connection = await connectWebSocketInteraction(
+      parentClient(),
+      factory,
+      'interaction-1',
+    );
+    factory.socket!.serverEvent({events: serverEvents});
+
+    const received: unknown[] = [];
+    for await (const event of connection.receive()) {
+      received.push(event);
+    }
+
+    expect(received).toEqual(serverEvents);
+  });
+
+  it('type-checks public audio timing models', () => {
+    const timing: Interactions.AudioTiming = {
+      type: 'audio_timing',
+      step_index: 1,
+      start_index: 0,
+      end_index: 5,
+      start_offset: '0.5s',
+      end_offset: '1.25s',
+    };
+    const annotation: Interactions.Annotation = timing;
+
+    expect(JSON.parse(JSON.stringify(annotation))).toEqual(timing);
   });
 });
 

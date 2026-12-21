@@ -2,6 +2,49 @@
 
 
 
+## [3.12.0](https://github.com/googleapis/js-genai/compare/v3.11.1...v3.12.0) (2026-12-18)
+
+
+### Features
+
+* **interactions:** update sdk model enum ([a2f143d](https://github.com/googleapis/js-genai/commit/a2f143d837634d2aaff9ac083cd20bc3014411fe))
+* **interactions:** update sdk model enum ([0013d25](https://github.com/googleapis/js-genai/commit/0013d25f5156d0f7f0dc178f1e978687174ae469))
+
+## [3.11.1](https://github.com/googleapis/js-genai/compare/v3.11.0...v3.11.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* remove unused Live Interactions fields from generated GenAI SDKs ([98b98a2](https://github.com/googleapis/js-genai/commit/98b98a202ce8ca785296c705e3b99fb248a24d18))
+
+## [3.11.0](https://github.com/googleapis/js-genai/compare/v3.10.0...v3.11.0) (2026-12-16)
+
+
+### Features
+
+* expose "auto" video processing mode in Interactions API SDKs ([c5e8e3b](https://github.com/googleapis/js-genai/commit/c5e8e3b47ddd289337ef84c47db995348892ddae))
+* publish Live Interactions audio, transcript, standby, and input_mode surface to public SDKs ([793dba5](https://github.com/googleapis/js-genai/commit/793dba56cd276802ba6053e820e06c20fb6a3a68))
+
+
+### Bug Fixes
+
+* allow multiSpeakerVoiceConfig in Live API speechConfig ([1fd0461](https://github.com/googleapis/js-genai/commit/1fd0461bee79f8fe7c8bc78f36c610c6337c7f93))
+
+## [3.10.0](https://github.com/googleapis/js-genai/compare/v3.9.0...v3.10.0) (2026-12-15)
+
+
+### Features
+
+* add MediaProcessing.AUTO enum value for video processing ([d8639c0](https://github.com/googleapis/js-genai/commit/d8639c078bacc4d565e29fdaf460eb806e632875))
+* **interactions:** update sdk model enum ([74ac6ca](https://github.com/googleapis/js-genai/commit/74ac6ca148de5e7fa5f68b415a052e8a596c9234))
+* sync Speakeasy OpenAPI generator to v2.973.0 and regenerate SDKs ([2143e78](https://github.com/googleapis/js-genai/commit/2143e786b264a28c2bb4da04f9d42f5f14e141fb))
+
+
+### Bug Fixes
+
+* **interactions:** omit input-only cache_control from Interaction response models ([e161d09](https://github.com/googleapis/js-genai/commit/e161d094e26591150211676e8ef5088a0f43d310))
+* validate URL path parameters in template formatting, Files, and downloadMedia ([a11cf4e](https://github.com/googleapis/js-genai/commit/a11cf4e586fca60afe848b6dd1d3403877e03e7e))
+
 ## [3.9.0](https://github.com/googleapis/js-genai/compare/v3.8.0...v3.9.0) (2026-12-09)
 
 

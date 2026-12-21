@@ -11,23 +11,49 @@
  */
 
 import { ErrorEvent } from "./error-event.js";
+import { FunctionInvocation } from "./function-invocation.js";
 import { InteractionCancelledEvent } from "./interaction-cancelled-event.js";
 import { InteractionConnectedEvent } from "./interaction-connected-event.js";
+import { InteractionStatusUpdate } from "./interaction-status-update.js";
 import { LiveInteractionCompletedEvent } from "./live-interaction-completed-event.js";
 import { LiveInteractionCreatedEvent } from "./live-interaction-created-event.js";
+import { MediaActiveEvent } from "./media-active-event.js";
+import { MediaStandbyEvent } from "./media-standby-event.js";
+import { OutputAudioStreamAppend } from "./output-audio-stream-append.js";
+import { OutputAudioStreamStart } from "./output-audio-stream-start.js";
+import { OutputAudioStreamStop } from "./output-audio-stream-stop.js";
+import { OutputInterruptedEvent } from "./output-interrupted-event.js";
+import { ReconnectionRequiredEvent } from "./reconnection-required-event.js";
 import { StepDelta } from "./step-delta.js";
 import { StepStart } from "./step-start.js";
 import { StepStop } from "./step-stop.js";
+import { TranscriptEventDelta } from "./transcript-event-delta.js";
+import { TranscriptEventStart } from "./transcript-event-start.js";
+import { TranscriptEventStop } from "./transcript-event-stop.js";
 
 /**
  * Top-level server->client wire message.
  */
 export type ServerEvent =
   | ErrorEvent
+  | (FunctionInvocation & { event_type: "function_call" })
   | (InteractionCancelledEvent & { event_type: "interaction.cancelled" })
   | (InteractionConnectedEvent & { event_type: "interaction.connected" })
+  | InteractionStatusUpdate
   | (LiveInteractionCompletedEvent & { event_type: "interaction.completed" })
   | (LiveInteractionCreatedEvent & { event_type: "interaction.created" })
+  | (MediaActiveEvent & { event_type: "media.active" })
+  | (MediaStandbyEvent & { event_type: "media.standby" })
+  | (OutputAudioStreamAppend & { event_type: "output.audio.append" })
+  | (OutputAudioStreamStart & { event_type: "output.audio.start" })
+  | (OutputAudioStreamStop & { event_type: "output.audio.stop" })
+  | (OutputInterruptedEvent & { event_type: "output.interrupted" })
+  | (ReconnectionRequiredEvent & {
+    event_type: "interaction.requires_reconnection";
+  })
   | StepDelta
   | StepStart
-  | StepStop;
+  | StepStop
+  | (TranscriptEventDelta & { event_type: "output.transcript.delta" })
+  | (TranscriptEventStart & { event_type: "output.transcript.start" })
+  | (TranscriptEventStop & { event_type: "output.transcript.stop" });

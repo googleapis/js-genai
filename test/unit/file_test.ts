@@ -611,4 +611,111 @@ describe('File', () => {
       );
     });
   });
+
+  describe('fileSearchStores.downloadMedia', () => {
+    const validCases: Array<[string, string]> = [
+      [
+        'fileSearchStores/store-1/media/blob-1',
+        `https://generativelanguage.googleapis.com/${GOOGLE_AI_API_DEFAULT_VERSION}/fileSearchStores/store-1/media/blob-1?alt=media`,
+      ],
+      [
+        '/fileSearchStores/store-1/media/blob-1',
+        `https://generativelanguage.googleapis.com/${GOOGLE_AI_API_DEFAULT_VERSION}/fileSearchStores/store-1/media/blob-1?alt=media`,
+      ],
+      [
+        'fileSearchStores/store-1/media/genai-api/blobref/abc_123:456.png',
+        `https://generativelanguage.googleapis.com/${GOOGLE_AI_API_DEFAULT_VERSION}/fileSearchStores/store-1/media/genai-api/blobref/abc_123:456.png?alt=media`,
+      ],
+      [
+        'fileSearchStores/store-1/media/blob..v1.png',
+        `https://generativelanguage.googleapis.com/${GOOGLE_AI_API_DEFAULT_VERSION}/fileSearchStores/store-1/media/blob..v1.png?alt=media`,
+      ],
+    ];
+
+    const invalidUris = [
+      'https://example.com/foo/media/../../../../v1beta/models',
+      'fileSearchStores/store-1/media/../../../v1beta/models',
+      'https://example.com/foo/media/%2e%2e/%2e%2e/v1beta/models',
+      'https://example.com/foo/media/%2E%2E/%2E%2E/v1beta/models',
+      'fileSearchStores/store-1/media/.%2e/models',
+      'fileSearchStores/store-1/media/..%2f..%2fv1beta/models',
+      'fileSearchStores/store-1/media/%252e%252e/%252e%252e/models',
+      'fileSearchStores/store-1/media/..%5c..%5cmodels',
+      'fileSearchStores/store-1/media/..\\..\\models',
+      'fileSearchStores/store-1/media/./blob',
+      'fileSearchStores/store-1/media/..',
+      'fileSearchStores/store-1/media/.. ',
+      'fileSearchStores/store-1/media/%2e%2e%20',
+      'fileSearchStores/store-1/media/.',
+      'fileSearchStores/store-1/media/..;jsessionid=1/models',
+      'fileSearchStores/store-1/media//blob',
+      'https://example.com//foo/media/bar',
+      'fileSearchStores/store-1/media/',
+      'fileSearchStores/store-1/media',
+      'https://example.com/v1beta/models?x=/media/blob',
+      'fileSearchStores/store-1/media/blob%3Fextra=1',
+      'fileSearchStores/store-1/media/blob%23frag',
+      'file:///foo/media/bar',
+      'http:fileSearchStores/store-1/media/blob',
+      'https:/evil.com/fileSearchStores/store-1/media/blob',
+      '//evil.com/foo/media/bar',
+      '',
+    ];
+
+    it('should allow valid media URIs and IDs', async () => {
+      const fetchSpy = spyOn(global, 'fetch').and.callFake(() =>
+        Promise.resolve(
+          new Response(new Uint8Array([1, 2, 3]), {
+            status: 200,
+            statusText: 'OK',
+          }),
+        ),
+      );
+
+      for (const [uri, expectedUrl] of validCases) {
+        fetchSpy.calls.reset();
+        const bytes = await client.fileSearchStores.downloadMedia(uri);
+        expect(bytes).toEqual(new Uint8Array([1, 2, 3]));
+        expect(fetchSpy).toHaveBeenCalledWith(expectedUrl, jasmine.any(Object));
+      }
+    });
+
+    it('should reject traversal and malformed URIs', async () => {
+      const fetchSpy = spyOn(global, 'fetch');
+
+      for (const uri of invalidUris) {
+        await expectAsync(
+          client.fileSearchStores.downloadMedia(uri),
+        ).toBeRejectedWithError();
+        expect(fetchSpy).not.toHaveBeenCalled();
+      }
+    });
+  });
+
+  describe('files path traversal rejection', () => {
+    const invalidFileNames = [
+      '',
+      'files/',
+      '..',
+      '.. ',
+      '.',
+      '..;foo',
+      '../models',
+      'files/../models',
+      'files/../models?',
+      'files/abc#frag',
+      'files/%2e%2e/models',
+      'files/a/b',
+      'files/a\\b',
+    ];
+
+    it('should reject traversal and malformed file names on get', async () => {
+      const fetchSpy = spyOn(global, 'fetch');
+
+      for (const name of invalidFileNames) {
+        await expectAsync(client.files.get({name})).toBeRejectedWithError();
+        expect(fetchSpy).not.toHaveBeenCalled();
+      }
+    });
+  });
 });
