@@ -42,6 +42,32 @@ export type Usage = {
    */
   tool_use_tokens_by_modality?: Array<ModalityTokens> | undefined;
   /**
+   * Output only. Total wall-clock seconds of active audio-only live inference during this
+   *
+   * @remarks
+   * interaction, rounded down to whole seconds. Mutually exclusive with
+   * `total_audio_video_seconds` and `total_standby_seconds` (seconds counted
+   * in those buckets are excluded here). Reported only as cumulative totals
+   * on `interaction.status_update`, terminal `interaction.completed` /
+   * `interaction.cancelled`, and unary `GET` responses; omitted on
+   * `usage_update`.
+   */
+  total_audio_seconds?: number | undefined;
+  /**
+   * Output only. Total wall-clock seconds of active audio and video live inference during
+   *
+   * @remarks
+   * this interaction, rounded down to whole seconds. Each accepted
+   * `input.video.append` frame while audio is active covers a 1-second
+   * window, with overlapping frames or concurrent video streams merged
+   * without double-counting. Mutually exclusive with `total_audio_seconds`
+   * and `total_standby_seconds`. Reported only as cumulative totals on
+   * `interaction.status_update`, terminal `interaction.completed` /
+   * `interaction.cancelled`, and unary `GET` responses; omitted on
+   * `usage_update`.
+   */
+  total_audio_video_seconds?: number | undefined;
+  /**
    * Number of tokens in the cached part of the prompt (the cached content).
    */
   total_cached_tokens?: number | undefined;
@@ -53,6 +79,17 @@ export type Usage = {
    * Total number of tokens across all the generated responses.
    */
   total_output_tokens?: number | undefined;
+  /**
+   * Output only. Total wall-clock seconds this interaction spent in standby mode, rounded
+   *
+   * @remarks
+   * down to whole seconds. Mutually exclusive with `total_audio_seconds` and
+   * `total_audio_video_seconds`. Reported only as cumulative totals on
+   * `interaction.status_update`, terminal `interaction.completed` /
+   * `interaction.cancelled`, and unary `GET` responses; omitted on
+   * `usage_update`.
+   */
+  total_standby_seconds?: number | undefined;
   /**
    * Number of tokens of thoughts for thinking models.
    */

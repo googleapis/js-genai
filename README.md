@@ -15,12 +15,8 @@ and [Gemini platform](https://docs.cloud.google.com/gemini-enterprise-agent-plat
 
 > [!TIP]
 >
-> **Use the Interactions API for new code.** `ai.interactions.create()` is the
-> standard interface for Gemini models and agents. It covers text,
-> streaming, multi-turn state, tools, structured output, thinking, and
-> multimodal input and output. `ai.models.generateContent()` is the legacy API
-> and remains fully supported for existing code. Start with the
-> [Quickstart](#quickstart) below.
+> The Interactions API is the primary way to build with Gemini models and
+> agents, and the one we recommend. Start with [Interactions](#interactions) below.
 
 > [!WARNING]
 > **Updates to Automatic Function Calling (AFC) in upcoming SDK version:**
@@ -83,6 +79,13 @@ npm install @google/genai
 The Interactions API (`ai.interactions.create()`) is the standard interface
 for Gemini models and agents. All examples below use it.
 
+### Which API should I use?
+
+- **New code:** use the Interactions API, `ai.interactions.create()`.
+- **Existing code that calls `ai.models.generateContent()`:** keep it.
+  `ai.models.generateContent()` remains fully supported. See
+  [generateContent](#generatecontent).
+
 The simplest way to get started is to use an API key from
 [Google AI Studio](https://aistudio.google.com/apikey) and set it as the
 `GEMINI_API_KEY` environment variable:
@@ -123,7 +126,6 @@ const interaction = await ai.interactions.create({
   system_instruction: 'You are a pirate. Answer in one sentence.',
   input: 'What is the capital of France?',
   generation_config: {
-    temperature: 0.7,
     max_output_tokens: 1024,
     thinking_level: 'low',
   },
@@ -452,7 +454,7 @@ it.
 | Setup | An API key only | A Google Cloud project with billing and the Vertex AI API enabled. See [Prerequisites](#prerequisites). |
 | Endpoint | `generativelanguage.googleapis.com` | `aiplatform.googleapis.com` for the `global` location, or a regional endpoint for the `location` you set |
 | Browser | Supported, with an API key | Express mode only: select it with `vertexai: true` and an API key. Browsers do not support `enterprise: true`, `project` or `location`. |
-| Available only on this service | `ai.files`, `ai.fileSearchStores`, `ai.authTokens.create`, `ai.batches.createEmbeddings`, `ai.live.music` | `ai.models.generateImages`, `generateVideos`, `editImage`, `upscaleImage`, `recontextImage`, `segmentImage` and `computeTokens` |
+| Available only on this service | `ai.files`, `ai.fileSearchStores`, `ai.authTokens.create`, `ai.batches.createEmbeddings` | `ai.models.generateImages`, `generateVideos`, `editImage`, `upscaleImage`, `recontextImage`, `segmentImage` and `computeTokens` |
 
 Models, quotas and pricing differ between the services. See the
 [Gemini Developer API docs](https://ai.google.dev/gemini-api/docs) and the
@@ -587,12 +589,251 @@ The submodules bundle together related API methods:
   Start a `live` session for real time interaction, allows text + audio + video
   input, and text or audio output.
 
-## Samples
+## Interactions
 
-> [!NOTE]
-> The samples in this section use the legacy `generateContent` API, which
-> remains fully supported. For new code, use `ai.interactions.create()`. See
-> [Quickstart](#quickstart).
+More Interactions API examples, beyond the [Quickstart](#quickstart). The
+Interactions API is a unified interface for interacting with Gemini models and
+agents. It simplifies state management, tool orchestration, and long-running
+tasks.
+
+See the [documentation site](https://aistudio.google.com/docs/interactions-overview)
+for more details.
+
+### Basic Interaction
+
+```typescript
+const interaction = await ai.interactions.create({
+    model: 'gemini-4-hydrogen',
+    input: 'Hello, how are you?',
+});
+console.log(interaction.output_text);
+
+```
+
+### Stateful Conversation
+
+The Interactions API supports server-side state management. You can continue a
+conversation by referencing the `previous_interaction_id`.
+
+```typescript
+// 1. First turn
+const interaction1 = await ai.interactions.create({
+    model: 'gemini-4-hydrogen',
+    input: 'Hi, my name is Amir.',
+});
+console.log(interaction1.output_text);
+
+// 2. Second turn (passing previous_interaction_id)
+const interaction2 = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  input: 'What is my name?',
+  previous_interaction_id: interaction1.id,
+});
+console.log(interaction2.output_text);
+
+```
+
+### Agents (Deep Research)
+
+You can use specialized agents like `deep-research-preview-04-2026` for
+complex tasks.
+
+```typescript
+function sleep(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// 1. Start the Deep Research Agent
+const initialInteraction = await ai.interactions.create({
+  input:
+      'Research the history of the Google TPUs with a focus on 2025 and 2026.',
+  agent: 'deep-research-preview-04-2026',
+  background: true,
+});
+
+console.log(`Research started. Interaction ID: ${initialInteraction.id}`);
+
+// 2. Poll for results
+while (true) {
+  const interaction = await ai.interactions.get(initialInteraction.id);
+  console.log(`Status: ${interaction.status}`);
+
+  if (interaction.status === 'completed') {
+    console.log('\nFinal Report:\n', interaction.output_text);
+    break;
+  } else if (['failed', 'cancelled'].includes(interaction.status)) {
+    console.log(`Failed with status: ${interaction.status}`);
+    break;
+  }
+
+  await sleep(10000);  // Sleep for 10 seconds
+}
+
+```
+
+### Multimodal Input
+
+You can provide multimodal data (text, images, audio, etc.) in the input list.
+
+```typescript
+import * as fs from 'node:fs';
+
+const base64Image = fs.readFileSync('image.png').toString('base64');
+
+const interaction = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  input: [
+    { type: 'text', text: 'Describe the image.' },
+    { type: 'image', data: base64Image, mime_type: 'image/png' },
+  ],
+});
+
+console.log(interaction.output_text);
+
+```
+
+### Function Calling
+
+You can define custom functions for the model to use. The Interactions API
+handles the tool selection, and you provide the execution result back to the
+model.
+
+```typescript
+// 1. Define the tool
+const getWeather = (location: string) => {
+  /* Gets the weather for a given location. */
+  return `The weather in ${location} is sunny.`;
+};
+
+// 2. Send the request with tools
+let interaction = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  input: 'What is the weather in Mountain View, CA?',
+  tools: [
+    {
+      type: 'function',
+      name: 'get_weather',
+      description: 'Gets the weather for a given location.',
+      parameters: {
+        type: 'object',
+        properties: {
+          location: {
+            type: 'string',
+            description: 'The city and state, e.g. San Francisco, CA',
+          },
+        },
+        required: ['location'],
+      },
+    },
+  ],
+});
+
+// 3. Handle the tool calls (the model may request several at once)
+const toolResults = [];
+for (const step of interaction.steps ?? []) {
+  if (step.type === 'function_call') {
+    console.log(`Tool Call: ${step.name}(${JSON.stringify(step.arguments)})`);
+
+    // Execute your actual function here
+    toolResults.push({
+      type: 'function_result' as const,
+      name: step.name,
+      call_id: step.id,
+      result: getWeather(step.arguments.location as string),
+    });
+  }
+}
+
+// 4. Send all results back to the model in one request
+if (toolResults.length > 0) {
+  interaction = await ai.interactions.create({
+    model: 'gemini-4-hydrogen',
+    previous_interaction_id: interaction.id,
+    input: toolResults,
+  });
+  console.log(`Response: ${interaction.output_text}`);
+}
+
+```
+
+### Built-in Tools
+
+You can also use Google's built-in tools, such as **Google Search** or **Code
+Execution**.
+
+#### Grounding with Google Search
+
+```typescript
+const interaction = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  input: 'Who won the last Super Bowl',
+  tools: [{ type: 'google_search' }],
+});
+
+console.log(interaction.output_text);
+
+```
+
+#### Code Execution
+
+```typescript
+const interaction = await ai.interactions.create({
+  model: 'gemini-4-hydrogen',
+  input: 'Calculate the 50th Fibonacci number.',
+  tools: [{ type: 'code_execution' }],
+});
+
+console.log(interaction.output_text);
+
+```
+
+### Multimodal Output
+
+The Interactions API can generate multimodal outputs, such as images or audio.
+Set `response_format` to the output type you want.
+
+#### Image Output
+
+```typescript
+import * as fs from 'node:fs';
+
+const interaction = await ai.interactions.create({
+  model: 'gemini-nano-banana-2.1',
+  input: 'Generate an image of a futuristic city.',
+  response_format: {type: 'image'},
+});
+
+const image = interaction.output_image;
+if (image?.data) {
+  console.log(`Generated image with mime_type: ${image.mime_type}`);
+  const ext = image.mime_type?.split('/')[1] ?? 'png';
+  fs.writeFileSync(`generated_city.${ext}`, image.data, 'base64');
+}
+
+```
+
+#### Audio Output
+
+```typescript
+import * as fs from 'node:fs';
+
+const interaction = await ai.interactions.create({
+  model: 'gemini-3.8-flash-tts',
+  input: 'Say hello and give a one sentence motivational quote.',
+  response_format: {type: 'audio'},
+});
+
+const audio = interaction.output_audio;
+if (audio?.data) {
+  console.log(`Generated audio with mime_type: ${audio.mime_type}`);
+  fs.writeFileSync('greeting.wav', audio.data, 'base64');
+}
+
+```
+
+## generateContent
+
+`ai.models.generateContent()` remains fully supported. For new code, we recommend [Interactions](#interactions).
 
 More samples can be found in the
 [github samples directory](https://github.com/googleapis/js-genai/tree/main/sdk-samples).
@@ -828,247 +1069,6 @@ async function main() {
 }
 
 main();
-```
-
-## Interactions
-
-The Interactions API is a unified interface for interacting with Gemini models
-and agents. It simplifies state management, tool orchestration, and long-running
-tasks.
-
-See the [documentation site](https://aistudio.google.com/docs/interactions-overview)
-for more details.
-
-### Basic Interaction
-
-```typescript
-const interaction = await ai.interactions.create({
-    model: 'gemini-3.8-flash',
-    input: 'Hello, how are you?',
-});
-console.log(interaction.output_text);
-
-```
-
-### Stateful Conversation
-
-The Interactions API supports server-side state management. You can continue a
-conversation by referencing the `previous_interaction_id`.
-
-```typescript
-// 1. First turn
-const interaction1 = await ai.interactions.create({
-    model: 'gemini-3.8-flash',
-    input: 'Hi, my name is Amir.',
-});
-console.log(interaction1.output_text);
-
-// 2. Second turn (passing previous_interaction_id)
-const interaction2 = await ai.interactions.create({
-  model: 'gemini-3.8-flash',
-  input: 'What is my name?',
-  previous_interaction_id: interaction1.id,
-});
-console.log(interaction2.output_text);
-
-```
-
-### Agents (Deep Research)
-
-You can use specialized agents like `deep-research-preview-04-2026` for
-complex tasks.
-
-```typescript
-function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-// 1. Start the Deep Research Agent
-const initialInteraction = await ai.interactions.create({
-  input:
-      'Research the history of the Google TPUs with a focus on 2025 and 2026.',
-  agent: 'deep-research-preview-04-2026',
-  background: true,
-});
-
-console.log(`Research started. Interaction ID: ${initialInteraction.id}`);
-
-// 2. Poll for results
-while (true) {
-  const interaction = await ai.interactions.get(initialInteraction.id);
-  console.log(`Status: ${interaction.status}`);
-
-  if (interaction.status === 'completed') {
-    console.log('\nFinal Report:\n', interaction.output_text);
-    break;
-  } else if (['failed', 'cancelled'].includes(interaction.status)) {
-    console.log(`Failed with status: ${interaction.status}`);
-    break;
-  }
-
-  await sleep(10000);  // Sleep for 10 seconds
-}
-
-```
-
-### Multimodal Input
-
-You can provide multimodal data (text, images, audio, etc.) in the input list.
-
-```typescript
-import * as fs from 'node:fs';
-
-const base64Image = fs.readFileSync('image.png').toString('base64');
-
-const interaction = await ai.interactions.create({
-  model: 'gemini-3.8-flash',
-  input: [
-    { type: 'text', text: 'Describe the image.' },
-    { type: 'image', data: base64Image, mime_type: 'image/png' },
-  ],
-});
-
-console.log(interaction.output_text);
-
-```
-
-### Function Calling
-
-You can define custom functions for the model to use. The Interactions API
-handles the tool selection, and you provide the execution result back to the
-model.
-
-```typescript
-// 1. Define the tool
-const getWeather = (location: string) => {
-  /* Gets the weather for a given location. */
-  return `The weather in ${location} is sunny.`;
-};
-
-// 2. Send the request with tools
-let interaction = await ai.interactions.create({
-  model: 'gemini-3.8-flash',
-  input: 'What is the weather in Mountain View, CA?',
-  tools: [
-    {
-      type: 'function',
-      name: 'get_weather',
-      description: 'Gets the weather for a given location.',
-      parameters: {
-        type: 'object',
-        properties: {
-          location: {
-            type: 'string',
-            description: 'The city and state, e.g. San Francisco, CA',
-          },
-        },
-        required: ['location'],
-      },
-    },
-  ],
-});
-
-// 3. Handle the tool calls (the model may request several at once)
-const toolResults = [];
-for (const step of interaction.steps ?? []) {
-  if (step.type === 'function_call') {
-    console.log(`Tool Call: ${step.name}(${JSON.stringify(step.arguments)})`);
-
-    // Execute your actual function here
-    toolResults.push({
-      type: 'function_result' as const,
-      name: step.name,
-      call_id: step.id,
-      result: getWeather(step.arguments.location as string),
-    });
-  }
-}
-
-// 4. Send all results back to the model in one request
-if (toolResults.length > 0) {
-  interaction = await ai.interactions.create({
-    model: 'gemini-3.8-flash',
-    previous_interaction_id: interaction.id,
-    input: toolResults,
-  });
-  console.log(`Response: ${interaction.output_text}`);
-}
-
-```
-
-### Built-in Tools
-
-You can also use Google's built-in tools, such as **Google Search** or **Code
-Execution**.
-
-#### Grounding with Google Search
-
-```typescript
-const interaction = await ai.interactions.create({
-  model: 'gemini-3.8-flash',
-  input: 'Who won the last Super Bowl',
-  tools: [{ type: 'google_search' }],
-});
-
-console.log(interaction.output_text);
-
-```
-
-#### Code Execution
-
-```typescript
-const interaction = await ai.interactions.create({
-  model: 'gemini-3.8-flash',
-  input: 'Calculate the 50th Fibonacci number.',
-  tools: [{ type: 'code_execution' }],
-});
-
-console.log(interaction.output_text);
-
-```
-
-### Multimodal Output
-
-The Interactions API can generate multimodal outputs, such as images or audio.
-You must specify the `response_modalities`.
-
-#### Image Output
-
-```typescript
-import * as fs from 'node:fs';
-
-const interaction = await ai.interactions.create({
-  model: 'gemini-nano-banana-2.1',
-  input: 'Generate an image of a futuristic city.',
-  response_modalities: ['image'],
-});
-
-const image = interaction.output_image;
-if (image?.data) {
-  console.log(`Generated image with mime_type: ${image.mime_type}`);
-  const ext = image.mime_type?.split('/')[1] ?? 'png';
-  fs.writeFileSync(`generated_city.${ext}`, image.data, 'base64');
-}
-
-```
-
-#### Audio Output
-
-```typescript
-import * as fs from 'node:fs';
-
-const interaction = await ai.interactions.create({
-  model: 'gemini-3.8-flash-tts',
-  input: 'Say hello and give a one sentence motivational quote.',
-  response_modalities: ['audio'],
-});
-
-const audio = interaction.output_audio;
-if (audio?.data) {
-  console.log(`Generated audio with mime_type: ${audio.mime_type}`);
-  fs.writeFileSync('greeting.wav', audio.data, 'base64');
-}
-
 ```
 
 ## How is this different from the other Google AI SDKs

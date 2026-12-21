@@ -11,6 +11,7 @@
  */
 
 import { Content } from "./content.js";
+import { InputDeliveryMode } from "./input-delivery-mode.js";
 
 /**
  * Atomic input payload — replaces user_input step on bidi wire.
@@ -27,4 +28,5 @@ export type InputEvent = {
    */
   content?: Array<Content> | undefined;
   event_type: "input";
+  mode?: InputDeliveryMode | undefined;
 };

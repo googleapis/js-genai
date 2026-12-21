@@ -4,18 +4,18 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {
-  ApiClient,
-  GOOGLE_AI_API_DEFAULT_VERSION,
-  SDK_VERSION,
-} from '../../src/_api_client.js';
+import {ApiClient} from '../../src/_api_client.js';
 import {WebSocketCallbacks} from '../../src/_websocket.js';
 import {CrossDownloader} from '../../src/cross/_cross_downloader.js';
 import {CrossUploader} from '../../src/cross/_cross_uploader.js';
+import {Live} from '../../src/live.js';
 import {LiveMusic, LiveMusicSession} from '../../src/music.js';
 import * as types from '../../src/types.js';
 import {FakeAuth} from '../_fake_auth.js';
 import {FakeWebSocket, FakeWebSocketFactory} from '../_fake_websocket.js';
+
+const EXPECTED_UNSUPPORTED_ERROR =
+  'Live music generation is no longer supported. See https://aistudio.google.com/docs/deprecations#lyria-preview-models for more details.';
 
 describe('LiveMusic', () => {
   let apiClient: ApiClient;
@@ -32,7 +32,7 @@ describe('LiveMusic', () => {
       downloader: new CrossDownloader(),
     });
     websocketFactory = new FakeWebSocketFactory();
-    music = new LiveMusic(apiClient, new FakeAuth(), websocketFactory);
+    music = new LiveMusic();
 
     // Setup spy on websocket creation and send method
     spyOn(websocketFactory, 'create').and.callFake(
@@ -51,294 +51,53 @@ describe('LiveMusic', () => {
   });
 
   describe('connect', () => {
-    it('uses default callbacks if not provided', async () => {
-      // Default callbacks are used.
-      const session = await music.connect({
-        model: 'models/lyria-realtime-exp',
-        callbacks: {
-          onmessage: (msg: types.LiveMusicServerMessage) => {
-            void msg;
-          }, // onmessage is required
-        },
-      });
-      const websocketCreateSpy = websocketFactory.create as jasmine.Spy;
-      const websocketFactorySpyCall = websocketCreateSpy.calls.all()[0];
-      expect(websocketFactorySpyCall.args[0]).toBe(
-        `wss://generativelanguage.googleapis.com//ws/google.ai.generativelanguage.${GOOGLE_AI_API_DEFAULT_VERSION}.GenerativeService.BidiGenerateMusic?key=test-api-key`,
-      );
-      expect(JSON.stringify(websocketFactorySpyCall.args[1])).toBe(
-        `{"content-type":"application/json","user-agent":"google-genai-sdk/${
-          SDK_VERSION
-        } undefined","x-goog-api-client":"google-genai-sdk/${
-          SDK_VERSION
-        } undefined"}`,
-      );
-      // Check that the onopen callback is wrapped to call the provided
-      // callbacks and then resolve the onopen promise.
-      const onopenString = websocketFactorySpyCall.args[2].onopen.toString();
-      expect(onopenString).toContain('onopenResolve({});');
-      // Default error/close handlers just ignore the event
-      expect(websocketFactorySpyCall.args[2].onerror.toString()).toContain(
-        'void e;',
-      );
-      expect(websocketFactorySpyCall.args[2].onclose.toString()).toContain(
-        'void e;',
-      );
-      expect(session).toBeDefined();
-      expect(session.conn).toBe(fakeWebSocket); // Ensure the session holds the created websocket
-    });
-
-    it('should rely on provided callbacks', async () => {
-      // LiveMusicCallbacks
-      let customOnErrorCalled = false;
-      let customOnCloseCalled = false;
-
-      const customOnError = (e: ErrorEvent) => {
-        void e;
-        customOnErrorCalled = true;
-      };
-      const customOnClose = (e: CloseEvent) => {
-        void e;
-        customOnCloseCalled = true;
-      };
-
-      await music.connect({
-        model: 'models/lyria-realtime-exp',
-        callbacks: {
-          onmessage: (msg: types.LiveMusicServerMessage) => {
-            void msg;
-          },
-          onerror: customOnError,
-          onclose: customOnClose,
-        },
-      });
-
-      const websocketCreateSpy = websocketFactory.create as jasmine.Spy;
-      const websocketFactorySpyCall = websocketCreateSpy.calls.all()[0];
-
-      // Trigger the callbacks manually for testing
-      websocketFactorySpyCall.args[2].onopen(); // Trigger internal onopen for connection resolution
-      websocketFactorySpyCall.args[2].onerror(new Error('error'));
-      websocketFactorySpyCall.args[2].onclose('close');
-
-      expect(customOnErrorCalled).toBeTrue();
-      expect(customOnCloseCalled).toBeTrue();
-    });
-
-    it('should send setup message after connect', async () => {
-      await music.connect({
-        model: 'models/lyria-realtime-exp',
-        callbacks: {
-          onmessage: (msg: types.LiveMusicServerMessage) => {
-            void msg;
-          },
-        },
-      });
-
-      expect(fakeWebSocket.connect).toHaveBeenCalled();
-      expect(webSocketSendSpy).toHaveBeenCalledTimes(1);
-      const setupMessage = JSON.parse(webSocketSendSpy.calls.all()[0].args[0]);
-      expect(setupMessage).toEqual({
-        setup: {
+    it('rejects in Gemini Developer API mode without opening a websocket', async () => {
+      await expectAsync(
+        music.connect({
           model: 'models/lyria-realtime-exp',
-        },
-      });
-    });
-
-    it('should transform model name for non-Vertex', async () => {
-      await music.connect({
-        model: 'lyria-realtime-exp', // Short model name
-        callbacks: {
-          onmessage: (msg: types.LiveMusicServerMessage) => {
-            void msg;
+          callbacks: {
+            onmessage: () => {},
           },
-        },
-      });
-      expect(webSocketSendSpy).toHaveBeenCalledTimes(1);
-      const setupMessage = JSON.parse(webSocketSendSpy.calls.all()[0].args[0]);
-      expect(setupMessage).toEqual({
-        setup: {
-          model: 'models/lyria-realtime-exp', // Expect transformed name
-        },
-      });
+        }),
+      ).toBeRejectedWithError(EXPECTED_UNSUPPORTED_ERROR);
+      expect(websocketFactory.create).not.toHaveBeenCalled();
     });
 
-    it('should throw error if Vertex AI is configured', async () => {
+    it('rejects in Vertex AI mode without opening a websocket', async () => {
       apiClient = new ApiClient({
         auth: new FakeAuth(),
         apiKey: 'test-api-key',
         uploader: new CrossUploader(),
         downloader: new CrossDownloader(),
-        vertexai: true, // Enable Vertex AI
+        vertexai: true,
         project: 'test-project',
         location: 'test-location',
       });
-      music = new LiveMusic(apiClient, new FakeAuth(), websocketFactory);
+      const live = new Live(apiClient, new FakeAuth(), websocketFactory);
 
       await expectAsync(
-        music.connect({
+        live.music.connect({
           model: 'models/lyria-realtime-exp',
           callbacks: {
-            onmessage: (msg: types.LiveMusicServerMessage) => {
-              void msg;
-            },
+            onmessage: () => {},
           },
         }),
-      ).toBeRejectedWithError('Live music is not supported for Vertex AI.');
+      ).toBeRejectedWithError(EXPECTED_UNSUPPORTED_ERROR);
+      expect(websocketFactory.create).not.toHaveBeenCalled();
     });
 
-    it('should handle incoming messages via onmessage callback', async () => {
-      const incomingMessages: types.LiveMusicServerMessage[] = [];
-      await music.connect({
-        model: 'models/lyria-realtime-exp',
-        callbacks: {
-          onmessage: (msg: types.LiveMusicServerMessage) => {
-            incomingMessages.push(msg);
-          },
-        },
-      });
+    it('rejects when called via Live.music', async () => {
+      const live = new Live(apiClient, new FakeAuth(), websocketFactory);
 
-      // Simulate receiving messages from the WebSocket
-      // Define data for server messages as plain objects
-      const testSetupCompleteMessageData = {setupComplete: {}};
-      const testMessage1Data = {
-        serverContent: {audioChunks: [{data: 'chunk1'}]},
-      };
-      const testMessage2Data = {
-        serverContent: {audioChunks: [{data: 'chunk2'}]},
-      };
-
-      // Access the internal onmessage handler attached to the fake websocket
-      const websocketCreateSpy = websocketFactory.create as jasmine.Spy;
-      const websocketFactorySpyCall = websocketCreateSpy.calls.all()[0];
-      const internalOnMessageHandler =
-        websocketFactorySpyCall.args[2].onmessage;
-
-      // Send messages - wrap in MessageEvent using the plain data objects
-      // These will be converted to LiveMusicServerMessage instances by
-      // handleWebSocketMessage
-      await internalOnMessageHandler(
-        new MessageEvent('message', {
-          data: JSON.stringify(testSetupCompleteMessageData),
-        }),
-      );
-      await internalOnMessageHandler(
-        new MessageEvent('message', {data: JSON.stringify(testMessage1Data)}),
-      );
-      await internalOnMessageHandler(
-        new MessageEvent('message', {data: JSON.stringify(testMessage2Data)}),
-      );
-
-      // Create expected LiveMusicServerMessage instances for comparison
-      const expectedSetupCompleteMessage = new types.LiveMusicServerMessage();
-
-      // Use Object.assign to populate properties
-      // from the test data into the created objects.
-
-      Object.assign(expectedSetupCompleteMessage, testSetupCompleteMessageData);
-
-      const expectedMessage1 = new types.LiveMusicServerMessage();
-      Object.assign(expectedMessage1, testMessage1Data);
-
-      const expectedMessage2 = new types.LiveMusicServerMessage();
-      Object.assign(expectedMessage2, testMessage2Data);
-
-      // Note that the setup message is sent during connect(). The fake
-      // websocket will forward this message to the callback, so exclude it from
-      // the incoming messages.
-      incomingMessages.shift(); // Assumes the first message is from the initial client
-
-      // setup message due to FakeWebSocket behavior
-      expect(incomingMessages.length).toBe(3);
-      // Compare received instances with expected instances
-      expect(incomingMessages[0]).toEqual(expectedSetupCompleteMessage);
-      expect(incomingMessages[1]).toEqual(expectedMessage1);
-      expect(incomingMessages[2]).toEqual(expectedMessage2);
-    });
-
-    it('should handle incoming ArrayBuffer messages via onmessage callback', async () => {
-      const incomingMessages: types.LiveMusicServerMessage[] = [];
-      await music.connect({
-        model: 'models/lyria-realtime-exp',
-        callbacks: {
-          onmessage: (msg: types.LiveMusicServerMessage) => {
-            incomingMessages.push(msg);
-          },
-        },
-      });
-
-      const websocketCreateSpy = websocketFactory.create as jasmine.Spy;
-      const internalOnMessageHandler =
-        websocketCreateSpy.calls.all()[0].args[2].onmessage;
-
-      incomingMessages.length = 0;
-
-      const testMessageData = {
-        serverContent: {audioChunks: [{data: 'arraybuffer_chunk'}]},
-      };
-      const arrayBuffer = new TextEncoder().encode(
-        JSON.stringify(testMessageData),
-      ).buffer;
-
-      internalOnMessageHandler(
-        new MessageEvent('message', {data: arrayBuffer}),
-      );
-      await new Promise((resolve) => setTimeout(resolve, 10));
-
-      const expectedMessage = new types.LiveMusicServerMessage();
-      Object.assign(expectedMessage, testMessageData);
-      expect(incomingMessages).toEqual([expectedMessage]);
-    });
-
-    it('should forward rejected Blob reads to onerror without unhandled rejection', async () => {
-      const readError = new DOMException(
-        'The I/O read operation failed.',
-        'NotReadableError',
-      );
-      class FailingBlob extends Blob {
-        override text(): Promise<string> {
-          return Promise.reject(readError);
-        }
-      }
-
-      const unhandledRejections: unknown[] = [];
-      const onUnhandled = (reason: unknown) => {
-        unhandledRejections.push(reason);
-      };
-      process.on('unhandledRejection', onUnhandled);
-
-      try {
-        const onmessage = jasmine.createSpy('onmessage');
-        const onerror = jasmine.createSpy('onerror');
-        await music.connect({
+      await expectAsync(
+        live.music.connect({
           model: 'models/lyria-realtime-exp',
           callbacks: {
-            onmessage,
-            onerror,
+            onmessage: () => {},
           },
-        });
-        onmessage.calls.reset();
-
-        const websocketCreateSpy = websocketFactory.create as jasmine.Spy;
-        const internalOnMessageHandler =
-          websocketCreateSpy.calls.all()[0].args[2].onmessage;
-
-        internalOnMessageHandler(
-          new MessageEvent('message', {
-            data: new FailingBlob([JSON.stringify({setupComplete: {}})]),
-          }),
-        );
-        await new Promise((resolve) => setTimeout(resolve, 10));
-
-        expect(onmessage).not.toHaveBeenCalled();
-        expect(onerror).toHaveBeenCalledTimes(1);
-        const errorEvent = onerror.calls.argsFor(0)[0] as ErrorEvent;
-        expect(errorEvent.error).toBe(readError);
-        expect(errorEvent.message).toBe('The I/O read operation failed.');
-        expect(unhandledRejections).toEqual([]);
-      } finally {
-        process.off('unhandledRejection', onUnhandled);
-      }
+        }),
+      ).toBeRejectedWithError(EXPECTED_UNSUPPORTED_ERROR);
+      expect(websocketFactory.create).not.toHaveBeenCalled();
     });
   });
 
@@ -386,18 +145,15 @@ describe('LiveMusic', () => {
   describe('LiveMusicSession', () => {
     let session: LiveMusicSession;
 
-    beforeEach(async () => {
-      // Establish a connection before each session test
-      session = await music.connect({
-        model: 'models/lyria-realtime-exp',
-        callbacks: {
-          onmessage: (msg: types.LiveMusicServerMessage) => {
-            void msg;
-          },
-        },
-      });
-      // Reset spy count after the initial setup message during connect
-      webSocketSendSpy.calls.reset();
+    beforeEach(() => {
+      const callbacks: WebSocketCallbacks = {
+        onopen: () => {},
+        onmessage: () => {},
+        onerror: () => {},
+        onclose: () => {},
+      };
+      websocketFactory.create('wss://example.com', {}, callbacks);
+      session = new LiveMusicSession(fakeWebSocket, apiClient);
     });
 
     it('setWeightedPrompts sends weightedPrompts', async () => {

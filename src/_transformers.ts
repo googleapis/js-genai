@@ -463,11 +463,6 @@ export function tSpeechConfig(
 export function tLiveSpeechConfig(
   speechConfig: types.SpeechConfig | object,
 ): types.SpeechConfig {
-  if ('multiSpeakerVoiceConfig' in speechConfig) {
-    throw new Error(
-      'multiSpeakerVoiceConfig is not supported in the live API.',
-    );
-  }
   return speechConfig;
 }
 

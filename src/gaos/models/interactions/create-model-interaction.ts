@@ -12,6 +12,7 @@
 
 import { Environment } from "./environment.js";
 import { GenerationConfig } from "./generation-config.js";
+import { InputMode } from "./input-mode.js";
 import { InteractionsInput } from "./interactions-input.js";
 import { Model } from "./model.js";
 import { RequestCacheControl } from "./request-cache-control.js";
@@ -104,6 +105,7 @@ export type CreateModelInteraction = {
    * The input for the interaction.
    */
   input?: InteractionsInput | undefined;
+  input_mode?: InputMode | undefined;
   /**
    * The labels with user-defined metadata for the request.
    *

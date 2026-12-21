@@ -98,6 +98,7 @@ async function handleWebSocketMessage(
    @experimental
   */
 export class Live {
+  /** @deprecated Live music generation is no longer supported. */
   public readonly music: LiveMusic;
 
   constructor(
@@ -105,11 +106,7 @@ export class Live {
     private readonly auth: Auth,
     private readonly webSocketFactory: WebSocketFactory,
   ) {
-    this.music = new LiveMusic(
-      this.apiClient,
-      this.auth,
-      this.webSocketFactory,
-    );
+    this.music = new LiveMusic();
   }
 
   /**
