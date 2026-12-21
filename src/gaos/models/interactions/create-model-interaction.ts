@@ -126,6 +126,18 @@ export type CreateModelInteraction = {
    */
   previous_interaction_id?: string | undefined;
   /**
+   * Input only. Optional routing key to improve prefix cache hit rates across related
+   *
+   * @remarks
+   * requests. Requests sharing the same key are steered toward the same
+   * serving replica; billing remains governed by the cache TTL guarantee.
+   * Maximum length is 64 Unicode code points (exceeding returns
+   * `INVALID_ARGUMENT`); empty string is treated as unset. Not stored or
+   * inherited across `previous_interaction_id` turns. Applies to unary, SSE
+   * streaming, and `background = true` model interactions.
+   */
+  prompt_cache_key?: string | undefined;
+  /**
    * Enforces that the generated response is a JSON object that complies with
    *
    * @remarks
