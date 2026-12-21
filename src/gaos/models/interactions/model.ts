@@ -43,6 +43,7 @@ export type Model =
   | "gemini-4-carbon"
   | "gemini-4-hydrogen"
   | "gemini-4-neon"
+  | "gemini-helium"
   | "gemini-3.8-flash-tts"
   | "gemini-3.8-flash-lite-tts"
   | "gemini-3.5-transcribe"
