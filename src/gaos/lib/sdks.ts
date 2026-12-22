@@ -85,7 +85,7 @@ type RequestConfig = {
   baseURL?: string | URL | undefined;
   query?: string;
   body?: RequestInit["body"];
-  headers?: HeadersInit;
+  headers?: RequestInit["headers"];
   security?: SecurityState | null;
   uaHeader?: string;
   userAgent?: string | undefined;

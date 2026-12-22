@@ -3603,11 +3603,30 @@ export interface LiveCallbacks {
   /**
    * Called when an error occurs.
    */
-  onerror?: ((e: ErrorEvent) => void) | null;
+  onerror?:
+    | ((
+        e: Event & {
+          readonly colno: number;
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          readonly error: any;
+          readonly filename: string;
+          readonly lineno: number;
+          readonly message: string;
+        },
+      ) => void)
+    | null;
   /**
    * Called when the websocket connection is closed.
    */
-  onclose?: ((e: CloseEvent) => void) | null;
+  onclose?:
+    | ((
+        e: Event & {
+          readonly code: number;
+          readonly reason: string;
+          readonly wasClean: boolean;
+        },
+      ) => void)
+    | null;
 }
 
 /** Represents a whole or partial calendar date, such as a birthday. The time of day and time zone are either specified elsewhere or are insignificant. The date is relative to the Gregorian Calendar. This can represent one of the following: * A full date, with non-zero year, month, and day values. * A month and day, with a zero year (for example, an anniversary). * A year on its own, with a zero month and a zero day. * A year and month, with a zero day (for example, a credit card expiration date). Related types: * google.type.TimeOfDay * google.type.DateTime * google.protobuf.Timestamp. This data type is not supported in Gemini API. */
@@ -8311,7 +8330,7 @@ export declare interface RegisterFilesParameters {
 
 /** A custom fetch function type matching the standard fetch signature. */
 export type Fetch = (
-  input: RequestInfo | URL,
+  input: string | URL | Request,
   init?: RequestInit,
 ) => Promise<Response>;
 
@@ -8954,11 +8973,30 @@ export interface LiveMusicCallbacks {
   /**
    * Called when an error occurs.
    */
-  onerror?: ((e: ErrorEvent) => void) | null;
+  onerror?:
+    | ((
+        e: Event & {
+          readonly colno: number;
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          readonly error: any;
+          readonly filename: string;
+          readonly lineno: number;
+          readonly message: string;
+        },
+      ) => void)
+    | null;
   /**
    * Called when the websocket connection is closed.
    */
-  onclose?: ((e: CloseEvent) => void) | null;
+  onclose?:
+    | ((
+        e: Event & {
+          readonly code: number;
+          readonly reason: string;
+          readonly wasClean: boolean;
+        },
+      ) => void)
+    | null;
 }
 
 /** Parameters for the upload file method. */
