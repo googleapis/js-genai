@@ -52,11 +52,11 @@ export class PrefixMatcher {
       if (!child) {
         return maxLen;
       }
+      i += char.length;
       if (child.final) {
-        maxLen = i + 1;
+        maxLen = i;
       }
       node = child;
-      i++;
     }
 
     return maxLen;
