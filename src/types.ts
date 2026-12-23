@@ -400,6 +400,26 @@ export enum Behavior {
   NON_BLOCKING = 'NON_BLOCKING',
 }
 
+/** Specifies whether the model gives an interim response before calling this function. This is a hint to the model, so the behavior is best effort. This field is currently only supported by the BidiGenerateContent method. This enum is not supported in Gemini API. */
+export enum InterimResponse {
+  /**
+   * Defaults to `AUTO`.
+   */
+  INTERIM_RESPONSE_UNSPECIFIED = 'INTERIM_RESPONSE_UNSPECIFIED',
+  /**
+   * Uses the model's default behavior.
+   */
+  AUTO = 'AUTO',
+  /**
+   * The model gives an interim response before calling the function.
+   */
+  ENABLED = 'ENABLED',
+  /**
+   * The model calls the function without an interim response.
+   */
+  DISABLED = 'DISABLED',
+}
+
 /** The mode of the predictor to be used in dynamic retrieval. */
 export enum DynamicRetrievalConfigMode {
   /**
@@ -460,6 +480,26 @@ export enum ThinkingLevel {
   XHIGH = 'XHIGH',
 }
 
+/** Background transparency mode for generated images. */
+export enum Background {
+  /**
+   * Default value. Treated as `AUTO`.
+   */
+  BACKGROUND_UNSPECIFIED = 'BACKGROUND_UNSPECIFIED',
+  /**
+   * The model automatically decides whether the background is transparent or opaque based on the prompt. Supported when the output MIME type is `image/png`, `image/jpeg`, or unset (when unset, transparent images are returned as `image/png` and opaque images as `image/jpeg`).
+   */
+  AUTO = 'AUTO',
+  /**
+   * Generates an image with a transparent background. Supported when the output MIME type is `image/png` or unset (unset returns `image/png`); fails with `INVALID_ARGUMENT` when the output MIME type is `image/jpeg`.
+   */
+  TRANSPARENT = 'TRANSPARENT',
+  /**
+   * Generates an image with an opaque background.
+   */
+  OPAQUE = 'OPAQUE',
+}
+
 /** Enum that controls the generation of people. */
 export enum PersonGeneration {
   /**
@@ -490,26 +530,6 @@ export enum ProminentPeople {
    * Prevents the model from generating images of prominent people.
    */
   BLOCK_PROMINENT_PEOPLE = 'BLOCK_PROMINENT_PEOPLE',
-}
-
-/** Background transparency mode for generated images. */
-export enum Background {
-  /**
-   * Default value. Treated as `AUTO`.
-   */
-  BACKGROUND_UNSPECIFIED = 'BACKGROUND_UNSPECIFIED',
-  /**
-   * The model automatically decides whether the background is transparent or opaque based on the prompt. Supported when the output MIME type is `image/png`, `image/jpeg`, or unset (when unset, transparent images are returned as `image/png` and opaque images as `image/jpeg`).
-   */
-  AUTO = 'AUTO',
-  /**
-   * Generates an image with a transparent background. Supported when the output MIME type is `image/png` or unset (unset returns `image/png`); fails with `INVALID_ARGUMENT` when the output MIME type is `image/jpeg`.
-   */
-  TRANSPARENT = 'TRANSPARENT',
-  /**
-   * Generates an image with an opaque background.
-   */
-  OPAQUE = 'OPAQUE',
 }
 
 /** Optional image task.
@@ -2369,7 +2389,7 @@ export declare interface Part {
   mediaResolution?: PartMediaResolution;
   /** Optional. Server-side tool call. This field is populated when the model predicts a tool invocation that should be executed on the server. The client is expected to echo this message back to the API. */
   toolCall?: ToolCall;
-  /** Optional. The output from a server-side `ToolCall` execution. This field is populated by the client with the results of executing the corresponding `ToolCall`. */
+  /** Optional. The output from a server-side `ToolCall` execution. The server populates this field with the results of executing the corresponding `ToolCall`. The client should pass this message back to the API in a subsequent turn along with the corresponding `ToolCall`. */
   toolResponse?: ToolResponse;
   /** Output only. The transcription of the audio part. */
   audioTranscription?: Transcription;
