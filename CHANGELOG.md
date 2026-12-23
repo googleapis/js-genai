@@ -2,6 +2,14 @@
 
 
 
+## [3.13.0](https://github.com/googleapis/js-genai/compare/v3.12.0...v3.13.0) (2026-12-23)
+
+
+### Features
+
+* add prompt_cache_key support to v1beta Interactions API ([ec5a3ec](https://github.com/googleapis/js-genai/commit/ec5a3ecc89462a07c71b8531a62be8512a21081c))
+* update discovery doc ([be662e3](https://github.com/googleapis/js-genai/commit/be662e312db2b5f2387b2b68e5fe38427c3572d6))
+
 ## [3.12.0](https://github.com/googleapis/js-genai/compare/v3.11.1...v3.12.0) (2026-12-18)
 
 
