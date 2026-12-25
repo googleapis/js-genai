@@ -10,9 +10,11 @@ import {
   ApiClient,
   GOOGLE_AI_API_DEFAULT_VERSION,
   includeExtraBodyToRequestInit,
+  requestParsedStream,
 } from '../../src/_api_client.js';
 import {CrossDownloader} from '../../src/cross/_cross_downloader.js';
 import {CrossUploader} from '../../src/cross/_cross_uploader.js';
+import {Models} from '../../src/models.js';
 import * as types from '../../src/types.js';
 import {FakeAuth} from '../_fake_auth.js';
 
@@ -464,6 +466,336 @@ describe('processStreamResponse', () => {
 
     const final = await generator.next();
     expect(final.done).toBeTrue();
+  });
+});
+
+describe('requestParsedStream', () => {
+  function makeSseResponse(
+    payload: string,
+    headers: Record<string, string>,
+    originalResponse: typeof Response,
+  ): Response {
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(payload));
+        controller.close();
+      },
+    });
+    return new originalResponse(stream, {status: 200, headers});
+  }
+
+  function makeClient(fetchFn: types.Fetch): ApiClient {
+    return new ApiClient({
+      auth: new FakeAuth(),
+      apiKey: 'test-api-key',
+      vertexai: false,
+      uploader: new CrossUploader(),
+      downloader: new CrossDownloader(),
+      httpOptions: {fetch: fetchFn},
+    });
+  }
+
+  it('builds at most one Response per stream and preserves header key order and isolation', async () => {
+    const originalResponse = globalThis.Response;
+    const payload =
+      'data: {"candidates":[{"content":{"role":"model","parts":[{"text":"one"}]}}]}\n\n' +
+      'data: {"candidates":[{"content":{"role":"model","parts":[{"text":"two"}]}}]}\n\n' +
+      'data: {"candidates":[{"content":{"role":"model","parts":[{"text":"three"}]}}]}\n\n';
+    const response = makeSseResponse(
+      payload,
+      {'z-last': '1', 'a-first': '2'},
+      originalResponse,
+    );
+    const client = makeClient(async () => response);
+    const models = new Models(client);
+
+    let constructedResponses = 0;
+    globalThis.Response = new Proxy(originalResponse, {
+      construct(target, args, newTarget) {
+        constructedResponses++;
+        return Reflect.construct(target, args, newTarget);
+      },
+    });
+
+    try {
+      const stream = await models.generateContentStream({
+        model: 'gemini-2.5-flash',
+        contents: 'hi',
+      });
+      const chunks: types.GenerateContentResponse[] = [];
+      for await (const chunk of stream) {
+        chunks.push(chunk);
+      }
+
+      expect(constructedResponses).toBe(1);
+      expect(chunks.map((c) => c.text)).toEqual(['one', 'two', 'three']);
+      expect(Object.keys(chunks[0].sdkHttpResponse!.headers!)).toEqual([
+        'a-first',
+        'content-type',
+        'z-last',
+      ]);
+      expect(chunks[0].sdkHttpResponse!.headers!['content-type']).toBe(
+        'text/plain;charset=UTF-8',
+      );
+      chunks[0].sdkHttpResponse!.headers!['z-last'] = 'mutated';
+      expect(chunks[1].sdkHttpResponse!.headers!['z-last']).toBe('1');
+    } finally {
+      globalThis.Response = originalResponse;
+    }
+  });
+
+  it('wraps Response constructor errors identically on rejected fake fetch responses', async () => {
+    const raw =
+      '{"candidates":[{"content":{"role":"model","parts":[{"text":"a"}]}}]}';
+    const makeBody = () =>
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode(`data: ${raw}\n\n`));
+          controller.close();
+        },
+      });
+    const cases: Array<{
+      name: string;
+      fake: Record<string, unknown>;
+      innerError: string;
+    }> = [
+      {
+        name: 'null headers',
+        fake: {ok: true, headers: null, body: makeBody()},
+        innerError: 'TypeError:',
+      },
+      {
+        name: 'status 204 with body',
+        fake: {ok: true, status: 204, headers: {}, body: makeBody()},
+        innerError: 'TypeError:',
+      },
+      {
+        name: 'status 0',
+        fake: {ok: true, status: 0, headers: {}, body: makeBody()},
+        innerError: 'RangeError:',
+      },
+      {
+        name: 'invalid statusText',
+        fake: {
+          ok: true,
+          status: 200,
+          statusText: 'bad\ntext',
+          headers: {},
+          body: makeBody(),
+        },
+        innerError: 'TypeError:',
+      },
+    ];
+
+    for (const c of cases) {
+      const client = makeClient(async () => c.fake as unknown as Response);
+      const models = new Models(client);
+      const stream = await models.generateContentStream({
+        model: 'gemini-2.5-flash',
+        contents: 'hi',
+      });
+      const yielded: types.GenerateContentResponse[] = [];
+      let caught: Error | undefined;
+      try {
+        for await (const chunk of stream) {
+          yielded.push(chunk);
+        }
+      } catch (e) {
+        caught = e as Error;
+      }
+      expect(yielded).withContext(c.name).toEqual([]);
+      expect(caught).withContext(c.name).toBeDefined();
+      expect(caught!.constructor).withContext(c.name).toBe(Error);
+      expect(caught!.message)
+        .withContext(c.name)
+        .toContain(`exception parsing stream chunk ${raw}. ${c.innerError}`);
+    }
+  });
+
+  it('rejects malformed SSE JSON with SyntaxError on the parsed path', async () => {
+    const originalResponse = globalThis.Response;
+    const response = makeSseResponse(
+      'data: {not-json}\n\n',
+      {},
+      originalResponse,
+    );
+    const client = makeClient(async () => response);
+    const stream = await requestParsedStream(client, {
+      path: 'models/gemini-2.5-flash:streamGenerateContent',
+      httpMethod: 'POST',
+    });
+
+    const yielded: unknown[] = [];
+    let caught: unknown;
+    try {
+      for await (const chunk of stream) {
+        yielded.push(chunk);
+      }
+    } catch (e) {
+      caught = e;
+    }
+
+    expect(yielded).toEqual([]);
+    expect(caught instanceof SyntaxError).toBe(true);
+  });
+
+  it('falls back to requestStream when requestStream is replaced, subclassed, or spied', async () => {
+    const originalResponse = globalThis.Response;
+    const payload =
+      'data: {"candidates":[{"content":{"role":"model","parts":[{"text":"real"}]}}]}\n\n';
+    async function* fakeChunkResponse() {
+      yield new types.HttpResponse(
+        new originalResponse(
+          JSON.stringify({
+            candidates: [{content: {role: 'model', parts: [{text: 'fake'}]}}],
+          }),
+          {status: 200, headers: {'content-type': 'application/json'}},
+        ),
+      );
+    }
+
+    const replacedClient = makeClient(async () =>
+      makeSseResponse(payload, {}, originalResponse),
+    );
+    let replacedCalls = 0;
+    replacedClient.requestStream = async () => {
+      replacedCalls++;
+      return fakeChunkResponse();
+    };
+    const replacedStream = await new Models(
+      replacedClient,
+    ).generateContentStream({model: 'gemini-2.5-flash', contents: 'hi'});
+    const replacedTexts: Array<string | undefined> = [];
+    for await (const c of replacedStream) {
+      replacedTexts.push(c.text);
+    }
+    expect(replacedCalls).toBe(1);
+    expect(replacedTexts).toEqual(['fake']);
+
+    let subclassCalls = 0;
+    class SubApiClient extends ApiClient {
+      override async requestStream(): Promise<
+        AsyncGenerator<types.HttpResponse>
+      > {
+        subclassCalls++;
+        return fakeChunkResponse();
+      }
+    }
+    const subClient = new SubApiClient({
+      auth: new FakeAuth(),
+      apiKey: 'test-api-key',
+      vertexai: false,
+      uploader: new CrossUploader(),
+      downloader: new CrossDownloader(),
+    });
+    const subStream = await new Models(subClient).generateContentStream({
+      model: 'gemini-2.5-flash',
+      contents: 'hi',
+    });
+    const subTexts: Array<string | undefined> = [];
+    for await (const c of subStream) {
+      subTexts.push(c.text);
+    }
+    expect(subclassCalls).toBe(1);
+    expect(subTexts).toEqual(['fake']);
+
+    const spiedClient = makeClient(async () =>
+      makeSseResponse(payload, {}, originalResponse),
+    );
+    const instSpy = spyOn(spiedClient, 'requestStream').and.callThrough();
+    const instStream = await new Models(spiedClient).generateContentStream({
+      model: 'gemini-2.5-flash',
+      contents: 'hi',
+    });
+    for await (const c of instStream) {
+      expect(c.text).toBe('real');
+    }
+    expect(instSpy).toHaveBeenCalledTimes(1);
+
+    const protoClient = makeClient(async () =>
+      makeSseResponse(payload, {}, originalResponse),
+    );
+    const protoSpy = spyOn(
+      ApiClient.prototype,
+      'requestStream',
+    ).and.callThrough();
+    const protoStream = await new Models(protoClient).generateContentStream({
+      model: 'gemini-2.5-flash',
+      contents: 'hi',
+    });
+    for await (const c of protoStream) {
+      expect(c.text).toBe('real');
+    }
+    expect(protoSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves chunk json() and headers getter order on requestStream fallback', async () => {
+    const events: string[] = [];
+    const client = makeClient(async () => new Response(''));
+    client.requestStream = async () =>
+      (async function* () {
+        yield {
+          async json() {
+            events.push('json-1');
+            return {
+              candidates: [{content: {role: 'model', parts: [{text: 'ok'}]}}],
+            };
+          },
+          get headers() {
+            events.push('headers-1');
+            return {'x-test': '1'};
+          },
+        } as unknown as types.HttpResponse;
+        yield {
+          async json() {
+            events.push('json-2');
+            throw new Error('chunk-json-failed');
+          },
+          get headers() {
+            events.push('headers-2');
+            return {'x-test': '2'};
+          },
+        } as unknown as types.HttpResponse;
+      })();
+
+    const stream = await new Models(client).generateContentStream({
+      model: 'gemini-2.5-flash',
+      contents: 'hi',
+    });
+    const texts: Array<string | undefined> = [];
+    let caught: Error | undefined;
+    try {
+      for await (const c of stream) {
+        texts.push(c.text);
+      }
+    } catch (e) {
+      caught = e as Error;
+    }
+
+    expect(texts).toEqual(['ok']);
+    expect(caught?.message).toBe('chunk-json-failed');
+    expect(events).toEqual(['json-1', 'headers-1', 'json-2']);
+  });
+
+  it('falls back to requestStream when processStreamResponse is spied', async () => {
+    const originalResponse = globalThis.Response;
+    const payload =
+      'data: {"candidates":[{"content":{"role":"model","parts":[{"text":"real"}]}}]}\n\n';
+    const procClient = makeClient(async () =>
+      makeSseResponse(payload, {}, originalResponse),
+    );
+    const procSpy = spyOn(
+      procClient,
+      'processStreamResponse',
+    ).and.callThrough();
+    const procStream = await new Models(procClient).generateContentStream({
+      model: 'gemini-2.5-flash',
+      contents: 'hi',
+    });
+    for await (const c of procStream) {
+      expect(c.text).toBe('real');
+    }
+    expect(procSpy).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -2790,7 +3122,7 @@ describe('error cause preservation', () => {
     expect((caughtError as Error & {cause: unknown}).cause).toBe(undiciError);
   });
 
-  it('should preserve cause on the thrown error when fetch rejects with a non-Error for requestStream (streamApiCall)', async () => {
+  it('should preserve cause on the thrown error when fetch rejects with a non-Error for requestStream (fetchStreamResponse)', async () => {
     const client = new ApiClient({
       auth: new FakeAuth('test-api-key'),
       apiKey: 'test-api-key',

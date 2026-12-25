@@ -381,6 +381,10 @@ export class ApiClient {
         opts.httpOptions,
       );
     }
+
+    streamResponseFetchers.set(this, (request) =>
+      this.fetchStreamResponse(request),
+    );
   }
 
   isVertexAI(): boolean {
@@ -659,6 +663,11 @@ export class ApiClient {
   async requestStream(
     request: HttpRequest,
   ): Promise<AsyncGenerator<types.HttpResponse>> {
+    const response = await this.fetchStreamResponse(request);
+    return this.processStreamResponse(response);
+  }
+
+  private async fetchStreamResponse(request: HttpRequest): Promise<Response> {
     let patchedHttpOptions = this.clientOptions.httpOptions!;
     if (request.httpOptions) {
       patchedHttpOptions = this.patchHttpOptions(
@@ -686,15 +695,28 @@ export class ApiClient {
       patchedHttpOptions,
       url.toString(),
     );
-    return this.streamApiCall(
-      url,
-      requestInit,
-      request.httpMethod,
+    return this.apiCall(
+      url.toString(),
+      {
+        ...requestInit,
+        method: request.httpMethod,
+      },
       patchedHttpOptions.retryOptions,
       patchedHttpOptions.timeout,
       request.abortSignal,
       patchedHttpOptions.fetch,
-    );
+    )
+      .then(async (response) => {
+        await throwErrorIfNotOK(response);
+        return response;
+      })
+      .catch((e) => {
+        if (e instanceof Error) {
+          throw e;
+        } else {
+          throw new Error(`exception ${e} sending request`, {cause: e});
+        }
+      });
   }
 
   private async includeExtraHttpOptionsToRequestInit(
@@ -753,116 +775,11 @@ export class ApiClient {
       });
   }
 
-  private async streamApiCall(
-    url: URL,
-    requestInit: RequestInit,
-    httpMethod: 'GET' | 'POST' | 'PATCH' | 'DELETE',
-    retryOptions?: types.HttpRetryOptions,
-    timeout?: number,
-    abortSignal?: AbortSignal,
-    fetchFn?: types.Fetch,
-  ): Promise<AsyncGenerator<types.HttpResponse>> {
-    return this.apiCall(
-      url.toString(),
-      {
-        ...requestInit,
-        method: httpMethod,
-      },
-      retryOptions,
-      timeout,
-      abortSignal,
-      fetchFn,
-    )
-      .then(async (response) => {
-        await throwErrorIfNotOK(response);
-        return this.processStreamResponse(response);
-      })
-      .catch((e) => {
-        if (e instanceof Error) {
-          throw e;
-        } else {
-          throw new Error(`exception ${e} sending request`, {cause: e});
-        }
-      });
-  }
-
   async *processStreamResponse(
     response: Response,
   ): AsyncGenerator<types.HttpResponse> {
-    const reader = response?.body?.getReader();
-    const decoder = new TextDecoder('utf-8');
-    if (!reader) {
-      throw new Error('Response body is empty');
-    }
-
-    try {
-      let buffer = '';
-      const dataPrefix = 'data:';
-      const delimiters = ['\n\n', '\r\r', '\r\n\r\n'];
-
-      while (true) {
-        const {done, value} = await reader.read();
-        if (done) {
-          if (buffer.trim().length > 0) {
-            throw new Error('Incomplete JSON segment at the end');
-          }
-          break;
-        }
-        const chunkString = decoder.decode(value, {stream: true});
-
-        // Parse and throw an error if the chunk contains an error.
-        throwIfStreamErrorChunk(chunkString);
-        buffer += chunkString;
-
-        let delimiterIndex = -1;
-        let delimiterLength = 0;
-
-        while (true) {
-          delimiterIndex = -1;
-          delimiterLength = 0;
-
-          for (const delimiter of delimiters) {
-            const index = buffer.indexOf(delimiter);
-            if (
-              index !== -1 &&
-              (delimiterIndex === -1 || index < delimiterIndex)
-            ) {
-              delimiterIndex = index;
-              delimiterLength = delimiter.length;
-            }
-          }
-
-          if (delimiterIndex === -1) {
-            break; // No complete event in buffer
-          }
-
-          const eventString = buffer.substring(0, delimiterIndex);
-          buffer = buffer.substring(delimiterIndex + delimiterLength);
-
-          const trimmedEvent = eventString.trim();
-
-          if (trimmedEvent.startsWith(dataPrefix)) {
-            const processedChunkString = trimmedEvent
-              .substring(dataPrefix.length)
-              .trim();
-            throwIfStreamErrorChunk(processedChunkString);
-            try {
-              const partialResponse = new Response(processedChunkString, {
-                headers: response?.headers,
-                status: response?.status,
-                statusText: response?.statusText,
-              });
-              yield new types.HttpResponse(partialResponse);
-            } catch (e) {
-              throw new Error(
-                `exception parsing stream chunk ${processedChunkString}. ${e}`,
-              );
-            }
-          }
-        }
-      }
-    } finally {
-      reader.releaseLock();
+    for await (const {raw} of iterSseChunks(response)) {
+      yield createChunkHttpResponse(raw, response);
     }
   }
   private async apiCall(
@@ -1145,29 +1062,208 @@ export class ApiClient {
   }
 }
 
-function throwIfStreamErrorChunk(chunkString: string) {
+/** Parsed SSE payload and response headers for internal SDK stream loops. */
+export interface ParsedStreamChunk {
+  parsed: unknown;
+  headers: Record<string, string> | undefined;
+}
+
+interface SseChunk {
+  raw: string;
+  parsed: unknown;
+}
+
+const streamResponseFetchers = new WeakMap<
+  ApiClient,
+  (request: HttpRequest) => Promise<Response>
+>();
+
+const STOCK_REQUEST_STREAM = ApiClient.prototype.requestStream;
+const STOCK_PROCESS_STREAM_RESPONSE = ApiClient.prototype.processStreamResponse;
+
+/**
+ * Streams pre-parsed JSON chunks when `apiClient` uses stock streaming methods,
+ * otherwise delegates to `apiClient.requestStream` and maps each chunk.
+ */
+export function requestParsedStream(
+  apiClient: ApiClient,
+  request: HttpRequest,
+): Promise<AsyncGenerator<ParsedStreamChunk>> {
+  if (
+    apiClient.requestStream === STOCK_REQUEST_STREAM &&
+    apiClient.processStreamResponse === STOCK_PROCESS_STREAM_RESPONSE
+  ) {
+    const fetchStream = streamResponseFetchers.get(apiClient);
+    if (fetchStream) {
+      return fetchStream(request).then((response) =>
+        processParsedStreamResponse(response),
+      );
+    }
+  }
+  return apiClient.requestStream(request).then(parseHttpResponseStream);
+}
+
+async function* parseHttpResponseStream(
+  stream: AsyncGenerator<types.HttpResponse>,
+): AsyncGenerator<ParsedStreamChunk> {
+  for await (const chunk of stream) {
+    const parsed = await chunk.json();
+    yield {parsed, headers: chunk.headers};
+  }
+}
+
+function createChunkHttpResponse(
+  raw: string,
+  response: Response,
+): types.HttpResponse {
   try {
-    const chunkJson = JSON.parse(chunkString) as Record<string, unknown>;
-    if (
-      chunkJson !== null &&
-      typeof chunkJson === 'object' &&
-      'error' in chunkJson &&
-      chunkJson['error'] !== null &&
-      typeof chunkJson['error'] === 'object'
-    ) {
-      const errorJson = chunkJson['error'] as Record<string, unknown>;
-      const status = errorJson['status'] as string;
-      const code = errorJson['code'] as number;
-      const errorMessage = `got status: ${status}. ${JSON.stringify(
-        chunkJson,
-      )}`;
-      if (typeof code === 'number' && code >= 400 && code < 600) {
-        throw new ApiError({
-          message: errorMessage,
-          status: code,
-        });
+    const partialResponse = new Response(raw, {
+      headers: response?.headers,
+      status: response?.status,
+      statusText: response?.statusText,
+    });
+    return new types.HttpResponse(partialResponse);
+  } catch (e) {
+    throw new Error(`exception parsing stream chunk ${raw}. ${e}`);
+  }
+}
+
+async function* processParsedStreamResponse(
+  response: Response,
+): AsyncGenerator<ParsedStreamChunk> {
+  let baseHeaders: Record<string, string> | undefined;
+  for await (const chunk of iterSseChunks(response)) {
+    if (!baseHeaders) {
+      baseHeaders = createChunkHttpResponse(chunk.raw, response).headers ?? {};
+    }
+    const parsed =
+      chunk.parsed !== undefined
+        ? chunk.parsed
+        : await new Response(chunk.raw).json();
+    yield {parsed, headers: {...baseHeaders}};
+  }
+}
+
+async function* iterSseChunks(response: Response): AsyncGenerator<SseChunk> {
+  const reader = response?.body?.getReader();
+  const decoder = new TextDecoder('utf-8');
+  if (!reader) {
+    throw new Error('Response body is empty');
+  }
+
+  try {
+    let buffer = '';
+    const dataPrefix = 'data:';
+
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) {
+        if (buffer.trim().length > 0) {
+          throw new Error('Incomplete JSON segment at the end');
+        }
+        break;
+      }
+      const chunkString = decoder.decode(value, {stream: true});
+
+      if (mayBeJsonObject(chunkString)) {
+        throwIfStreamErrorChunk(chunkString);
+      }
+      buffer += chunkString;
+
+      let offset = 0;
+      const hasCr = buffer.indexOf('\r') !== -1;
+
+      while (true) {
+        let delimiterIndex = buffer.indexOf('\n\n', offset);
+        let delimiterLength = delimiterIndex === -1 ? 0 : 2;
+
+        if (hasCr) {
+          const crCrIndex = buffer.indexOf('\r\r', offset);
+          if (
+            crCrIndex !== -1 &&
+            (delimiterIndex === -1 || crCrIndex < delimiterIndex)
+          ) {
+            delimiterIndex = crCrIndex;
+            delimiterLength = 2;
+          }
+          const crlfCrlfIndex = buffer.indexOf('\r\n\r\n', offset);
+          if (
+            crlfCrlfIndex !== -1 &&
+            (delimiterIndex === -1 || crlfCrlfIndex < delimiterIndex)
+          ) {
+            delimiterIndex = crlfCrlfIndex;
+            delimiterLength = 4;
+          }
+        }
+
+        if (delimiterIndex === -1) {
+          break;
+        }
+
+        const eventString = buffer.substring(offset, delimiterIndex);
+        offset = delimiterIndex + delimiterLength;
+
+        const trimmedEvent = eventString.trim();
+
+        if (trimmedEvent.startsWith(dataPrefix)) {
+          const raw = trimmedEvent.substring(dataPrefix.length).trim();
+          let parsed: unknown;
+          try {
+            parsed = JSON.parse(raw);
+          } catch {
+            parsed = undefined;
+          }
+          if (parsed !== undefined) {
+            throwIfParsedStreamError(parsed);
+          }
+          yield {raw, parsed};
+        }
+      }
+
+      if (offset > 0) {
+        buffer = buffer.substring(offset);
       }
     }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+function mayBeJsonObject(str: string): boolean {
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i);
+    if (code === 0x20 || code === 0x09 || code === 0x0a || code === 0x0d) {
+      continue;
+    }
+    return code === 0x7b;
+  }
+  return false;
+}
+
+function throwIfParsedStreamError(chunkJson: unknown) {
+  if (
+    chunkJson !== null &&
+    typeof chunkJson === 'object' &&
+    'error' in chunkJson &&
+    chunkJson['error'] !== null &&
+    typeof chunkJson['error'] === 'object'
+  ) {
+    const errorJson = chunkJson['error'] as Record<string, unknown>;
+    const status = errorJson['status'] as string;
+    const code = errorJson['code'] as number;
+    const errorMessage = `got status: ${status}. ${JSON.stringify(chunkJson)}`;
+    if (typeof code === 'number' && code >= 400 && code < 600) {
+      throw new ApiError({
+        message: errorMessage,
+        status: code,
+      });
+    }
+  }
+}
+
+function throwIfStreamErrorChunk(chunkString: string) {
+  try {
+    throwIfParsedStreamError(JSON.parse(chunkString));
   } catch (e: unknown) {
     const error = e as Error;
     if (error?.name === 'ApiError') {
