@@ -27,7 +27,7 @@ export const DEFAULT_TIMEOUT_MS = 30_000;
 
 /** Fetch function signature accepted by Live Interactions transports. */
 export type InteractionFetch = (
-  input: RequestInfo | URL,
+  input: string | URL | Request,
   init?: RequestInit,
 ) => Promise<Response>;
 
@@ -35,9 +35,9 @@ export type InteractionFetch = (
 export interface InteractionConnectRequestOptions {
   timeout_ms?: number | undefined;
   timeout?: number | undefined;
-  headers?: HeadersInit | undefined;
-  fetch_options?: {headers?: HeadersInit | undefined} | undefined;
-  fetchOptions?: {headers?: HeadersInit | undefined} | undefined;
+  headers?: RequestInit['headers'] | undefined;
+  fetch_options?: {headers?: RequestInit['headers'] | undefined} | undefined;
+  fetchOptions?: {headers?: RequestInit['headers'] | undefined} | undefined;
 }
 
 /**
