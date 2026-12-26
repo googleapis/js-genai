@@ -1859,6 +1859,71 @@ export class GeminiNextGenEnvironmentFiles {
     );
   }
 
+  private validateEnvironmentId(targetEnv: string): string {
+    const envId = targetEnv.startsWith('environments/')
+      ? targetEnv.slice('environments/'.length)
+      : targetEnv;
+    if (!envId) {
+      throw new Error(`Invalid environment identifier: ${targetEnv}`);
+    }
+    for (let i = 0; i < envId.length; i++) {
+      const code = envId.charCodeAt(i);
+      const c = envId[i];
+      if (
+        c === '/' ||
+        c === '\\' ||
+        c === '?' ||
+        c === '#' ||
+        c === '%' ||
+        c === '{' ||
+        c === '}' ||
+        code < 0x20 ||
+        code === 0x7f
+      ) {
+        throw new Error(`Invalid environment identifier: ${targetEnv}`);
+      }
+    }
+    const baseSegment = envId.split(';', 1)[0];
+    if (baseSegment === '.' || baseSegment === '..') {
+      throw new Error(`Invalid environment identifier: ${targetEnv}`);
+    }
+    return envId;
+  }
+
+  private validateEnvironmentFilePath(path: string): string {
+    const cleanPath = path.replace(/^\/+/, '');
+    if (!cleanPath || cleanPath.endsWith('/')) {
+      throw new Error(`Invalid environment file path: ${path}`);
+    }
+    for (let i = 0; i < cleanPath.length; i++) {
+      const code = cleanPath.charCodeAt(i);
+      const c = cleanPath[i];
+      if (
+        c === '\\' ||
+        c === '?' ||
+        c === '#' ||
+        c === '%' ||
+        c === '{' ||
+        c === '}' ||
+        code < 0x20 ||
+        code === 0x7f
+      ) {
+        throw new Error(
+          `Invalid environment file path (disallowed character): ${path}`,
+        );
+      }
+    }
+    for (const segment of cleanPath.split('/')) {
+      const baseSegment = segment.split(';', 1)[0];
+      if (!segment || baseSegment === '.' || baseSegment === '..') {
+        throw new Error(
+          `Invalid environment file path (path traversal): ${path}`,
+        );
+      }
+    }
+    return cleanPath;
+  }
+
   async download(
     params: DownloadEnvironmentFileParams,
     options?: GoogleGenAIRequestOptions,
@@ -1867,11 +1932,9 @@ export class GeminiNextGenEnvironmentFiles {
     if (!targetEnv) {
       throw new Error('environment is required.');
     }
-    const envName = targetEnv.startsWith('environments/')
-      ? targetEnv
-      : `environments/${targetEnv}`;
-    const cleanPath = params.path.replace(/^\/+/, '');
-    const downloadPath = `${envName}/files/${cleanPath}`;
+    const envId = this.validateEnvironmentId(targetEnv);
+    const cleanPath = this.validateEnvironmentFilePath(params.path);
+    const downloadPath = `environments/${envId}/files/${cleanPath}`;
 
     const apiClient = this.parentClient as any;
     if (!apiClient || typeof apiClient.request !== 'function') {
@@ -1906,11 +1969,9 @@ export class GeminiNextGenEnvironmentFiles {
     if (!targetEnv) {
       throw new Error('environment is required.');
     }
-    const envName = targetEnv.startsWith('environments/')
-      ? targetEnv
-      : `environments/${targetEnv}`;
-    const cleanPath = params.path.replace(/^\/+/, '');
-    const handshakePath = `${envName}/files/${cleanPath}`;
+    const envId = this.validateEnvironmentId(targetEnv);
+    const cleanPath = this.validateEnvironmentFilePath(params.path);
+    const handshakePath = `environments/${envId}/files/${cleanPath}`;
 
     const apiClient = this.parentClient as any;
     if (!apiClient || typeof apiClient.request !== 'function') {
