@@ -265,15 +265,25 @@ export class Chat {
       contents: this.getHistory(true).concat(inputContent),
       config: params.config ?? this.config,
     });
-    // Resolve the internal tracking of send completion promise - `sendPromise`
-    // for both success and failure response. The actual failure is still
-    // propagated by the `await streamResponse`.
-    this.sendPromise = streamResponse
-      .then(() => undefined)
-      .catch(() => undefined);
-    const response = await streamResponse;
-    const result = this.processStreamResponse(response, inputContent);
-    return result;
+    // `sendPromise` settles only once the stream has been fully processed
+    // (see `processStreamResponse`), so a following send waits for this turn
+    // to be recorded in history instead of racing ahead of it. The actual
+    // failure is still propagated by the `await streamResponse`.
+    let settleSendPromise: () => void = () => undefined;
+    this.sendPromise = new Promise<void>((resolve) => {
+      settleSendPromise = resolve;
+    });
+    try {
+      const response = await streamResponse;
+      return this.processStreamResponse(
+        response,
+        inputContent,
+        settleSendPromise,
+      );
+    } catch (err) {
+      settleSendPromise();
+      throw err;
+    }
   }
 
   /**
@@ -311,25 +321,35 @@ export class Chat {
   private async *processStreamResponse(
     streamResponse: AsyncGenerator<types.GenerateContentResponse>,
     inputContent: types.Content,
+    settleSendPromise: () => void = () => undefined,
   ) {
     const outputContent: types.Content[] = [];
     let isValid = true;
     let finished = false;
-    for await (const chunk of streamResponse) {
-      if (isValidResponse(chunk)) {
-        const content = chunk.candidates?.[0]?.content;
-        if (content !== undefined) {
-          outputContent.push(content);
+    try {
+      for await (const chunk of streamResponse) {
+        if (isValidResponse(chunk)) {
+          const content = chunk.candidates?.[0]?.content;
+          if (content !== undefined) {
+            outputContent.push(content);
+          }
+        } else {
+          isValid = false;
         }
-      } else {
-        isValid = false;
+        if (chunk.candidates?.[0]?.finishReason !== undefined) {
+          finished = true;
+        }
+        yield chunk;
       }
-      if (chunk.candidates?.[0]?.finishReason !== undefined) {
-        finished = true;
-      }
-      yield chunk;
+      this.recordHistory(
+        inputContent,
+        isValid && finished ? outputContent : [],
+      );
+    } finally {
+      // Frees the next send once this stream is drained, breaks, or fails.
+      // On break/failure no history is recorded, matching prior behavior.
+      settleSendPromise();
     }
-    this.recordHistory(inputContent, isValid && finished ? outputContent : []);
   }
 
   private recordHistory(
