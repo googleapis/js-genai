@@ -318,11 +318,18 @@ describe('sendMessageStream config', () => {
       model: 'gemini-2.5-flash',
       config: defaultConfig,
     });
-    await chat.sendMessageStream({
+    const stream1 = await chat.sendMessageStream({
       message: 'send message',
       config: requestConfig,
     });
-    await chat.sendMessageStream({message: 'send message'});
+    // A stream must be drained before the next send proceeds.
+    for await (const chunk of stream1) {
+      expect(chunk).toBeDefined();
+    }
+    const stream2 = await chat.sendMessageStream({message: 'send message'});
+    for await (const chunk of stream2) {
+      expect(chunk).toBeDefined();
+    }
 
     const calls = modelsSpy.calls.allArgs();
     expect(calls.length).toBe(2);
@@ -379,8 +386,14 @@ describe('sendMessageStream invalid response', () => {
       Promise.resolve(mockStreamResponse()),
     );
     const chat = client.chats.create({model: 'gemini-2.5-flash'});
-    await chat.sendMessageStream({message: 'send message 1'});
-    await chat.sendMessageStream({message: 'send message 2'});
+    const stream1 = await chat.sendMessageStream({message: 'send message 1'});
+    for await (const chunk of stream1) {
+      expect(chunk).toBeDefined();
+    }
+    const stream2 = await chat.sendMessageStream({message: 'send message 2'});
+    for await (const chunk of stream2) {
+      expect(chunk).toBeDefined();
+    }
     expect(modelsModule.generateContentStream).toHaveBeenCalledWith({
       model: 'gemini-2.5-flash',
       contents: [{role: 'user', parts: [{text: 'send message 1'}]}],
@@ -444,6 +457,46 @@ describe('sendMessageStream valid response', () => {
       {role: 'model', parts: [{text: 'response chunk 1'}]},
       {role: 'model', parts: [{text: 'response chunk 2'}]},
       {role: 'user', parts: [{text: 'send message 2'}]},
+    ]);
+  });
+
+  it('second send waits for first stream to drain before sending', async () => {
+    const client = new GoogleGenAI({vertexai: false, apiKey: 'fake-api-key'});
+    const modelsModule = client.models;
+    const sentContents: Content[][] = [];
+    spyOn(modelsModule, 'generateContentStream').and.callFake(
+      async (params) => {
+        sentContents.push(params.contents as Content[]);
+        const n = sentContents.length;
+        return (async function* () {
+          yield buildGenerateContentResponse(
+            {parts: [{text: `answer ${n}`}], role: 'model'},
+            FinishReason.STOP,
+          );
+        })();
+      },
+    );
+    const chat = client.chats.create({model: 'gemini-2.5-flash'});
+    const stream1 = await chat.sendMessageStream({message: 'question 1'});
+    const stream2Promise = chat.sendMessageStream({message: 'question 2'});
+    const chunks1 = [];
+    for await (const chunk of stream1) {
+      chunks1.push(chunk);
+    }
+    const stream2 = await stream2Promise;
+    const chunks2 = [];
+    for await (const chunk of stream2) {
+      chunks2.push(chunk);
+    }
+    expect(chunks1.length).toBe(1);
+    expect(chunks2.length).toBe(1);
+    // The second request must carry the first turn pair: sendMessageStream
+    // waits for the previous message to be processed (history recorded)
+    // before sending the next one.
+    expect(sentContents[1]).toEqual([
+      {role: 'user', parts: [{text: 'question 1'}]},
+      {role: 'model', parts: [{text: 'answer 1'}]},
+      {role: 'user', parts: [{text: 'question 2'}]},
     ]);
   });
 });
